@@ -19,5 +19,11 @@
     "components"
   ],
   "homepage": "https://ecomcanvas.com",
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ecomcanvas/ecomcanvas.git",
+    "directory": "cli"
+  },
+  "bugs": "https://github.com/ecomcanvas/ecomcanvas/issues"
 }
