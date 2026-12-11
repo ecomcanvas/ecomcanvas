@@ -96,8 +96,17 @@ class EcProductGallery extends HTMLElement {
     this.#placeIndicator(animate);
     this.querySelector('.ec-pg__arrow[data-dir="-1"]')?.toggleAttribute('disabled', i === 0);
     this.querySelector('.ec-pg__arrow[data-dir="1"]')?.toggleAttribute('disabled', i === this.slides.length - 1);
-    // Keep the current thumbnail in view in a long strip.
-    this.thumbs[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: animate && !motion.reduced(this) ? 'smooth' : 'instant' });
+    // Keep the current thumbnail in view in a long strip. Only the strip
+    // scrolls: scrollIntoView would scroll the page too, and jump it down
+    // whenever the strip sits near the bottom of the screen.
+    const thumb = this.thumbs[i];
+    const strip = thumb?.parentElement;
+    if (strip && strip.scrollWidth > strip.clientWidth) {
+      const s = strip.getBoundingClientRect();
+      const t = thumb.getBoundingClientRect();
+      const by = t.left < s.left ? t.left - s.left : t.right > s.right ? t.right - s.right : 0;
+      if (by) strip.scrollBy({ left: by, behavior: animate && !motion.reduced(this) ? 'smooth' : 'instant' });
+    }
     emit(this, 'ec:gallery:change', { index: i, mediaId: this.slides[i].dataset.mediaId });
   }
 
