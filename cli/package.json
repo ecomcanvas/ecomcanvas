@@ -1,6 +1,6 @@
 {
   "name": "ecomcanvas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Add ecomcanvas components to a Shopify theme, and keep them up to date.",
   "type": "module",
   "bin": {

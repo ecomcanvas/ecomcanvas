@@ -17,7 +17,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const MANIFEST = '.ecomcanvas.json';
 const CONFIG = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'ecomcanvas', 'config.json');
 
