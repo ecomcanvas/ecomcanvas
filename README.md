@@ -1,9 +1,21 @@
 # ecomcanvas
 
+[![npm](https://img.shields.io/npm/v/ecomcanvas?color=111)](https://www.npmjs.com/package/ecomcanvas)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-111)](LICENSE)
+[![Shopify Online Store 2.0](https://img.shields.io/badge/Shopify-Online%20Store%202.0-111?logo=shopify&logoColor=white)](https://ecomcanvas.com)
+
 Free components for Shopify themes, in plain Liquid, CSS and JavaScript. They
 live in your theme, with no app, and take on its colours and shapes. Each one
 is on [ecomcanvas.com](https://ecomcanvas.com), where you can try it with your own brand
 colour and corners.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/cart-drawer-dark.gif">
+    <img src=".github/media/cart-drawer-light.gif" width="420" alt="The free cart drawer: products arrive, a quantity goes up, a line is removed with an undo, and the totals and rewards bar update each time.">
+  </picture>
+</p>
+<p align="center"><sub>The free <a href="https://ecomcanvas.com/components/cart-drawer">cart drawer</a>, as it comes.</sub></p>
 
 ## Install
 

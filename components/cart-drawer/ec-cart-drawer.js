@@ -1,4 +1,8 @@
 import { cart, emit, define, motion, announce, roll, nudge, note, swap, dir, sameStore, storeName } from './ec-core.js';
+// Lines bring their quantity steppers, but a line added to a cart that was
+// empty when the page loaded arrives by section rendering, whose scripts never
+// run. Loading the stepper here means its + and − always work.
+import './ec-quantity-stepper.js';
 
 const DEFAULT_TRIGGERS = [
   '[data-ec-cart-open]',
