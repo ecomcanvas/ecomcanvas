@@ -61,9 +61,7 @@ Needs `core`, `quick-add`, `wishlist`, `badges` and `swatches`. Copy (or let the
 
 ## Without Pro
 
-- Badges (`badges`)
 - Quick add (`quick-add`)
-- Swatches (`swatches`)
 
 These come with Pro. Until then each has a placeholder from
 `components/pro-placeholders/`, which the CLI adds for you. The component

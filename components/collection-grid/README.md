@@ -73,9 +73,7 @@ product count, Filter, Show `[count]`, Clear all, no results, sort).
 ## Without Pro
 
 - Range slider (a plain one until then) (`range`)
-- Badges (`badges`)
 - Quick add (`quick-add`)
-- Swatches (`swatches`)
 
 These come with Pro. Until then each has a placeholder from
 `components/pro-placeholders/`, which the CLI adds for you. The component

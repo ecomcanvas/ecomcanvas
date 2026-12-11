@@ -1,0 +1,325 @@
+/*
+ * EC Date picker
+ * A field that reads like the library's other inputs, and a calendar that
+ * opens under it: month and arrows, seven columns, a ring on the chosen
+ * day. Tokens from ec-tokens.css.
+ *
+ * The motion, and why:
+ * - The calendar grows a little from the field it belongs to, quickly, and
+ *   leaves faster than it came.
+ * - Changing month with the arrows slides the days the way you went, so
+ *   forward and back are different. Changing month from the keyboard
+ *   doesn't move at all: keys are fast, and the calendar keeps up.
+ * - The ring glides from the day it was on to the day you pick (one
+ *   element, moved with a transform), then the calendar closes.
+ * The grid is always six rows, so no month is taller than another.
+ */
+
+.ec-dp {
+  position: relative;
+  display: grid;
+  gap: var(--ec-label-gap);
+}
+.ec-dp__label {
+  font-size: var(--ec-font-label);
+  line-height: var(--ec-leading-ui);
+}
+.ec-dp__optional {
+  margin-inline-start: var(--ec-gap-inline);
+  font-size: var(--ec-font-note);
+  color: var(--ec-color-muted);
+}
+.ec-dp__field {
+  position: relative;
+}
+.ec-dp .ec-dp__input,
+.ec-dp .ec-dp__trigger {
+  width: 100%;
+  min-width: 0;
+}
+/* Upgraded: the native field stays for forms and validation, out of sight */
+.ec-dp[data-on] .ec-dp__input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.ec-dp .ec-dp__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-3);
+  text-align: start;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.ec-dp .ec-dp__trigger[hidden] {
+  display: none;
+}
+.ec-dp__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ec-dp__value[data-empty] {
+  color: var(--ec-color-muted);
+}
+.ec-dp__icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--ec-color-muted);
+  transition: color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-dp__trigger[aria-expanded='true'] .ec-dp__icon {
+  color: var(--ec-color-fg);
+}
+.ec-dp__hint {
+  margin: 0;
+  font-size: var(--ec-font-note);
+  line-height: var(--ec-leading-ui);
+  color: var(--ec-color-muted);
+}
+/* Its own check, or the form it sits in marking the field */
+.ec-dp[data-invalid] .ec-dp__trigger,
+.ec-dp:has(.ec-dp__input[aria-invalid='true']) .ec-dp__trigger {
+  border-color: var(--ec-color-error);
+}
+
+/* ---------------------------------------------------------- calendar */
+.ec-dp__popover {
+  --_cell: 40px;
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + var(--ec-space-2));
+  inset-inline-start: 0;
+  width: calc(var(--_cell) * 7 + var(--ec-space-3) * 2);
+  max-width: calc(100vw - 16px);
+  padding: var(--ec-space-3);
+  border-radius: min(var(--ec-radius) * 1000, calc(var(--ec-radius) + var(--ec-space-1)));
+  background: var(--ec-color-bg);
+  /* A hairline, not a shadow: the library has no drop shadows */
+  box-shadow: 0 0 0 var(--ec-border-width) var(--ec-color-line-strong);
+  /* Grows from the corner of the field it opened from */
+  transform-origin: calc(50% - 50% * var(--ec-dir, 1)) top;
+  translate: var(--ec-dp-shift, 0px) 0;
+  transition:
+    opacity var(--ec-dur-exit) var(--ec-ease-in),
+    scale var(--ec-dur-exit) var(--ec-ease-in);
+}
+.ec-dp__popover[hidden] {
+  display: none;
+}
+.ec-dp__popover[data-side='top'] {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + var(--ec-space-2));
+  transform-origin: calc(50% - 50% * var(--ec-dir, 1)) bottom;
+}
+.ec-dp__popover[data-state='closed'] {
+  opacity: 0;
+  scale: 0.97;
+}
+.ec-dp__popover[data-state='open'] {
+  transition:
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-out);
+}
+.ec-dp__head {
+  display: grid;
+  grid-template-columns: var(--_cell) minmax(0, 1fr) var(--_cell);
+  align-items: center;
+  margin-bottom: var(--ec-space-1);
+}
+.ec-dp__month {
+  margin: 0;
+  font-size: var(--ec-font-label);
+  font-weight: var(--ec-weight-medium);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ec-dp__nav {
+  display: grid;
+  place-items: center;
+  width: var(--_cell);
+  height: var(--_cell);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+.ec-dp__nav:active:not([aria-disabled='true']) {
+  scale: 0.92;
+  transition-duration: var(--ec-dur-press);
+  transition-timing-function: var(--ec-ease-out);
+}
+.ec-dp__nav[aria-disabled='true'] {
+  color: var(--ec-color-disabled-fg);
+  cursor: default;
+}
+.ec-dp__nav svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-dp__weekdays,
+.ec-dp__grid {
+  display: grid;
+  grid-template-columns: repeat(7, var(--_cell));
+  justify-content: center;
+}
+.ec-dp__weekdays span {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  font-size: var(--ec-font-micro);
+  color: var(--ec-color-muted);
+}
+.ec-dp__grid {
+  position: relative;
+  /* Always six weeks tall */
+  grid-template-rows: repeat(6, var(--_cell));
+}
+.ec-dp__day {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--_cell);
+  height: var(--_cell);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ec-font-label);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* The hover and focus disc is a little smaller than the cell */
+.ec-dp__day::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--ec-color-fill);
+  opacity: 0;
+  scale: 0.85;
+  transition:
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-hover) var(--ec-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-dp__day:not([aria-disabled='true'], [aria-pressed='true']):hover::before {
+    opacity: 1;
+    scale: 1;
+  }
+  .ec-dp__nav:not([aria-disabled='true']):hover {
+    background: var(--ec-color-fill);
+  }
+}
+.ec-dp__day:focus-visible {
+  outline: var(--ec-focus-ring);
+  outline-offset: -3px;
+}
+/* Today: a dot under the number */
+.ec-dp__day[data-today]::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 7px;
+  inset-inline-start: calc(50% - 1.5px);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ec-dp__day[aria-disabled='true'] {
+  color: var(--ec-color-disabled-fg);
+  cursor: default;
+}
+.ec-dp__day[aria-pressed='true'] {
+  color: var(--ec-color-accent-fg);
+  font-weight: var(--ec-weight-medium);
+}
+/* The ring: one element, moved to the chosen day */
+.ec-dp__ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--_cell);
+  height: var(--_cell);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(var(--ec-dp-x, 0px), var(--ec-dp-y, 0px));
+  transition:
+    transform var(--ec-dur-enter) var(--ec-ease-out),
+    opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-dp__ring::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--ec-color-accent);
+}
+.ec-dp__ring[data-on] {
+  opacity: 1;
+}
+/* Placed, not glided: a new month, or the first time it shows */
+.ec-dp__ring[data-jump] {
+  transition: opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-dp__foot {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 0;
+}
+.ec-dp__clear {
+  position: relative;
+  margin-top: var(--ec-space-2);
+  padding: 0 var(--ec-space-1);
+  border: 0;
+  background: none;
+  color: var(--ec-color-muted);
+  font: inherit;
+  font-size: var(--ec-font-note);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: var(--ec-underline-offset);
+  cursor: pointer;
+  transition:
+    color var(--ec-dur-hover) var(--ec-ease-out),
+    text-decoration-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-dp__clear::after {
+  content: '';
+  position: absolute;
+  inset: -10px -6px;
+}
+.ec-dp__clear[hidden] {
+  display: none;
+}
+@media (hover: hover) {
+  .ec-dp__clear:hover {
+    color: var(--ec-color-fg);
+    text-decoration-color: currentColor;
+  }
+}
+/* Fingers get bigger days */
+@media (pointer: coarse) {
+  .ec-dp__popover {
+    --_cell: min(44px, calc((100vw - 16px - var(--ec-space-3) * 2) / 7));
+  }
+}

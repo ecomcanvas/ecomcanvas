@@ -1,0 +1,58 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- liquid
+  assign price_product = block.settings.product | default: ec_closest_product
+-%}
+{%- if price_product != blank -%}
+  {%- render 'ec-price', product: price_product, options: block.settings, id: block.id -%}
+{%- endif -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Price",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Leave empty on product pages to use the page's product."
+    },
+    {
+      "type": "select",
+      "id": "price_size",
+      "label": "Size",
+      "options": [
+        { "value": "sm", "label": "Small" },
+        { "value": "md", "label": "Medium" },
+        { "value": "lg", "label": "Large" }
+      ],
+      "default": "lg"
+    },
+    {
+      "type": "select",
+      "id": "savings",
+      "label": "Savings badge",
+      "options": [
+        { "value": "percent", "label": "Percentage (Save 20%)" },
+        { "value": "amount", "label": "Amount (Save £23)" },
+        { "value": "none", "label": "Don't show" }
+      ],
+      "default": "percent"
+    },
+    { "type": "text", "id": "label_save", "label": "Savings text", "default": "Save [amount]", "info": "[amount] becomes the percentage or amount." },
+    { "type": "checkbox", "id": "show_tax_note", "label": "Show tax and shipping note", "default": true },
+    { "type": "inline_richtext", "id": "tax_note", "label": "Tax and shipping note", "info": "Leave empty to use Shopify's standard wording for your tax settings." },
+    { "type": "checkbox", "id": "show_installments", "label": "Show Shop Pay instalments", "default": true, "info": "Appears only when Shop Pay Installments is on in your store." },
+    { "type": "header", "content": "Screen readers" },
+    { "type": "text", "id": "label_sale_price", "label": "Sale price", "default": "Sale price" },
+    { "type": "text", "id": "label_regular_price", "label": "Regular price", "default": "Regular price" },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [{ "name": "EC Price" }]
+}
+{% endschema %}

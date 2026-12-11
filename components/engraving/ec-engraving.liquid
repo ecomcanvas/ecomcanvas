@@ -1,0 +1,91 @@
+{% doc %}
+  Renders the ecomcanvas engraving field: a text box with a live preview of
+  the words on the product's image, in the lettering style the shopper
+  picks. Saved to the cart line as line item properties. You set where the
+  text sits on the image, its size and colour. It cannot charge for
+  engraving: for a fee, add an engraving product with EC Bundle (Add-ons style).
+
+  @param {product} product - The product
+  @param {object} [options] - Block or section settings
+  @param {string} [id] - Unique id for this instance, such as block.id
+  @param {string} [form_id] - The add to cart form's id, for use without JavaScript
+  @param {string} [label] - The field's name, over options.label (EC Product options passes it)
+  @param {number} [limit] - Characters allowed, over options.max_length
+  @param {boolean} [required] - Over options.required
+
+  @example
+  {% render 'ec-engraving', product: product, options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign uid = id | default: product.id | prepend: 'ec-en-'
+  assign label = label | default: options.label | default: 'Engraving'
+  assign limit = limit | default: options.max_length | default: 12
+  assign required = required | default: options.required
+  assign image = options.image | default: product.selected_or_first_available_variant.featured_media | default: product.featured_media
+  assign styles = options.styles | default: 'serif, sans, script' | split: ','
+  assign label_left = options.label_left | default: '[count] left'
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-engraving.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-engraving.js' | asset_url }}" type="module"></script>
+
+<ec-engraving class="ec ec-en" data-label-left="{{ label_left | escape }}"{% if options.uppercase %} data-uppercase{% endif %}>
+  {%- if image != blank -%}
+    <div
+      class="ec-en__preview"
+      aria-hidden="true"
+      style="--ec-en-x: {{ options.position_x | default: 50 }}%; --ec-en-y: {{ options.position_y | default: 50 }}%; --ec-en-size: {{ options.text_size | default: 7 }}; --ec-en-rotate: {{ options.rotation | default: 0 }}deg;{% if options.text_color != blank %} --ec-en-colour: {{ options.text_color }};{% endif %}"
+    >
+      {{ image | image_url: width: 900 | image_tag: loading: 'lazy', widths: '360, 540, 720, 900', sizes: '(min-width: 750px) 420px, 100vw', alt: '' }}
+      <span class="ec-en__text" data-style="{{ styles.first | strip | downcase }}" data-ec-en-text data-placeholder="{{ options.placeholder | default: 'Your text' | escape }}"></span>
+    </div>
+  {%- endif -%}
+
+  <div class="ec-en__field">
+    <div class="ec-en__label-row">
+      <label class="ec-en__label" for="{{ uid }}-text">
+        <span>{{ label }}</span>
+        {%- unless required -%}<span class="ec-en__optional">{{ options.label_optional | default: 'optional' }}</span>{%- endunless -%}
+      </label>
+      <span class="ec-en__count" data-ec-en-count aria-hidden="true">{{ label_left | replace: '[count]', limit }}</span>
+    </div>
+    <input
+      class="ec-input ec-en__input"
+      type="text"
+      id="{{ uid }}-text"
+      name="properties[{{ label | escape }}]"
+      maxlength="{{ limit }}"
+      autocomplete="off"
+      autocapitalize="{% if options.uppercase %}characters{% else %}words{% endif %}"
+      spellcheck="false"
+      {% if form_id != blank %}form="{{ form_id }}"{% endif %}
+      {% if required %}required aria-required="true"{% endif %}
+      aria-describedby="{{ uid }}-help"
+    >
+    <p class="ec-en__help" id="{{ uid }}-help">{{ options.help | default: 'Up to [count] characters. Check your spelling: engraved items can’t be returned.' | replace: '[count]', limit }}</p>
+    <div class="ec-note" data-tone="error"><div class="ec-note__inner"><p class="ec-note__text" role="status"></p></div></div>
+  </div>
+
+  {%- if styles.size > 1 -%}
+    <fieldset class="ec-en__styles">
+      <legend class="ec-en__label">{{ options.label_style | default: 'Lettering' }}</legend>
+      <div class="ec-en__pills">
+        {%- for style in styles -%}
+          {%- assign key = style | strip | downcase -%}
+          <label class="ec-en__pill">
+            <input
+              class="ec-sr-only"
+              type="radio"
+              name="properties[{{ label | escape }} {{ options.label_style | default: 'Lettering' | downcase | escape }}]"
+              value="{{ key | capitalize }}"
+              data-style="{{ key }}"
+              {% if form_id != blank %}form="{{ form_id }}"{% endif %}
+              {% if forloop.first %}checked{% endif %}
+            >
+            <span data-style="{{ key }}">{{ options.sample | default: 'Abc' }}</span>
+          </label>
+        {%- endfor -%}
+      </div>
+    </fieldset>
+  {%- endif -%}
+</ec-engraving>

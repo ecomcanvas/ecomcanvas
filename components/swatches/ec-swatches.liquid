@@ -1,0 +1,79 @@
+{% doc %}
+  Renders ecomcanvas colour swatches for a product card. Hovering one
+  previews that colour's image; choosing one keeps it, points the card's links
+  at that variant, and tells EC Quick add on the same card. Renders nothing
+  for products without a colour option.
+
+  @param {product} product - The product on the card
+  @param {object} [options] - Block settings (max swatches, labels)
+
+  @example
+  {% render 'ec-swatches', product: card_product %}
+{% enddoc %}
+{%- liquid
+  assign max = options.max_swatches | default: 5
+  assign colour_names = 'colour,color,colours,colors,farbe,couleur,colore,kleur,color de' | split: ','
+  assign colour_option = nil
+  for option in product.options_with_values
+    assign lower = option.name | downcase
+    if colour_names contains lower
+      assign colour_option = option
+      break
+    endif
+    for value in option.values
+      if value.swatch.color or value.swatch.image
+        assign colour_option = option
+        break
+      endif
+    endfor
+    if colour_option
+      break
+    endif
+  endfor
+-%}
+{%- if colour_option and colour_option.values.size > 1 -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-swatches.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'ec-swatches.js' | asset_url }}" type="module"></script>
+  {%- assign extra = colour_option.values.size | minus: max -%}
+  <ec-swatches class="ec ec-sw" data-product-url="{{ product.url }}">
+    <div class="ec-sw__list" role="group" aria-label="{{ colour_option.name | escape }}">
+      {%- for value in colour_option.values limit: max -%}
+        {%- liquid
+          assign v = value.variant
+          unless v
+            for candidate in product.variants
+              if candidate.options contains value.name
+                assign v = candidate
+                break
+              endif
+            endfor
+          endunless
+          assign media = v.featured_media | default: product.featured_media
+        -%}
+        <button
+          type="button"
+          class="ec-sw__swatch"
+          aria-pressed="{{ value.selected }}"
+          aria-label="{{ value.name | escape }}{% unless value.available %}, {{ options.label_sold_out | default: 'sold out' | escape }}{% endunless %}"
+          data-variant-id="{{ v.id }}"
+          data-options="{{ v.options | json | escape }}"
+          {% if media %}data-image="{{ media | image_url: width: 600 }}"{% endif %}
+          {% unless value.available %}data-sold-out{% endunless %}
+          {%- if value.swatch.image %}
+            style="--_swatch: url({{ value.swatch.image | image_url: width: 48 }}) center / cover"
+          {%- elsif value.swatch.color %}
+            style="--_swatch: {{ value.swatch.color }}"
+          {%- endif %}
+        >
+          {%- unless value.swatch.color or value.swatch.image -%}
+            <span class="ec-sw__initial" aria-hidden="true">{{ value.name | slice: 0 }}</span>
+          {%- endunless -%}
+        </button>
+      {%- endfor -%}
+      {%- if extra > 0 -%}
+        <a class="ec-sw__more" href="{{ product.url }}" aria-label="{{ extra }} more {{ colour_option.name | downcase | escape }}s">+{{ extra }}</a>
+      {%- endif -%}
+    </div>
+  </ec-swatches>
+{%- endif -%}

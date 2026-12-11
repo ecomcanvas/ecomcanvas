@@ -1,0 +1,54 @@
+{%- liquid
+  assign s = block.settings
+  assign field = ''
+  if s.property != blank
+    assign field = 'properties[' | append: s.property | append: ']'
+  endif
+-%}
+{%- render 'ec-date-picker',
+  label: s.label,
+  hint: s.hint,
+  name: field,
+  lead_days: s.lead_days,
+  window_days: s.window_days,
+  closed_days: s.closed_days,
+  blackout_dates: s.blackout_dates,
+  week_start: s.week_start,
+  required: s.required,
+  attach: 'product',
+  options: s,
+  id: block.id
+-%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Date picker",
+  "settings": [
+    { "type": "paragraph", "content": "A date field with its own calendar, for the product page: a delivery day, an event date, a start date. Give it a name and the date goes on the order with the item. Days you can’t offer are shown but can’t be chosen." },
+    { "type": "text", "id": "label", "label": "Label", "default": "Delivery date" },
+    { "type": "text", "id": "hint", "label": "Detail", "info": "A quieter line under the field." },
+    { "type": "text", "id": "property", "label": "Name on the order", "default": "Delivery date", "info": "The order line shows “Delivery date: 2026-12-03”. Leave empty and the date is only shown, not saved." },
+    { "type": "checkbox", "id": "required", "label": "A date must be chosen to add to cart", "default": false },
+    { "type": "header", "content": "Which days" },
+    { "type": "range", "id": "lead_days", "label": "Earliest day", "min": 0, "max": 30, "step": 1, "default": 2, "unit": "d", "info": "Days from today." },
+    { "type": "range", "id": "window_days", "label": "How far ahead", "min": 7, "max": 364, "step": 7, "default": 91, "unit": "d" },
+    { "type": "text", "id": "closed_days", "label": "Days of the week to leave out", "info": "Such as: Sunday, Saturday" },
+    { "type": "textarea", "id": "blackout_dates", "label": "Dates to leave out", "info": "One per line, as YYYY-MM-DD." },
+    { "type": "select", "id": "week_start", "label": "Week starts on", "default": "monday", "options": [{ "value": "monday", "label": "Monday" }, { "value": "sunday", "label": "Sunday" }] },
+    { "type": "header", "content": "Wording" },
+    { "type": "text", "id": "label_placeholder", "label": "Before a date is chosen", "default": "Choose a date" },
+    { "type": "text", "id": "label_optional", "label": "Optional", "default": "optional" },
+    { "type": "text", "id": "label_clear", "label": "Clear", "default": "Clear" },
+    { "type": "text", "id": "label_required", "label": "Message when it’s missed", "default": "Please choose a date." },
+    { "type": "text", "id": "label_previous", "label": "Previous month", "default": "Previous month" },
+    { "type": "text", "id": "label_next", "label": "Next month", "default": "Next month" },
+    { "type": "text", "id": "label_today", "label": "Today (screen readers)", "default": "today" },
+    { "type": "text", "id": "label_unavailable", "label": "A day that can’t be chosen (screen readers)", "default": "not available" },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [{ "name": "EC Date picker" }]
+}
+{% endschema %}

@@ -1,0 +1,63 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- liquid
+  assign badge_product = block.settings.product | default: ec_closest_product
+-%}
+{%- if badge_product != blank -%}
+  {%- liquid
+    assign in_corner = false
+    if block.settings.position == 'corner'
+      assign in_corner = true
+    endif
+  -%}
+  {%- render 'ec-badges', product: badge_product, options: block.settings, corner: in_corner -%}
+{%- endif -%}
+{%- if block.settings.position != 'corner' -%}
+  {%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "EC Badges",
+  "settings": [
+    { "type": "product", "id": "product", "label": "Product", "info": "Leave empty on product pages or cards to use that product." },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Position",
+      "options": [
+        { "value": "inline", "label": "In line" },
+        { "value": "corner", "label": "Top-left corner of the image" }
+      ],
+      "default": "inline",
+      "info": "Use the corner inside a product card's image."
+    },
+    { "type": "range", "id": "max_badges", "label": "Most badges at once", "min": 1, "max": 4, "step": 1, "default": 2 },
+    {
+      "type": "select",
+      "id": "sale_style",
+      "label": "Sale badge",
+      "options": [
+        { "value": "percent", "label": "Percentage off (−20%)" },
+        { "value": "label", "label": "Text (Sale)" }
+      ],
+      "default": "percent"
+    },
+    { "type": "checkbox", "id": "sale_turn", "label": "Turn over to the money saved", "default": true, "info": "When the card is hovered or focused, −20% turns over to Save £7.00. Percentage style only.", "visible_if": "{{ block.settings.sale_style == 'percent' }}" },
+    { "type": "range", "id": "low_stock_at", "label": "Low stock at or below", "min": 1, "max": 20, "step": 1, "default": 5, "info": "Only for products whose stock Shopify tracks." },
+    { "type": "range", "id": "new_days", "label": "New for (days after publishing)", "min": 0, "max": 90, "step": 5, "default": 30, "info": "Products tagged \"new\" are always new. 0 uses the tag only." },
+    { "type": "header", "content": "Labels" },
+    { "type": "text", "id": "label_sale", "label": "Sale", "default": "Sale" },
+    { "type": "text", "id": "label_save", "label": "Money saved", "default": "Save [amount]" },
+    { "type": "text", "id": "label_sold_out", "label": "Sold out", "default": "Sold out" },
+    { "type": "text", "id": "label_low_stock", "label": "Low stock", "default": "Low stock" },
+    { "type": "text", "id": "label_new", "label": "New", "default": "New" },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks.", "visible_if": "{{ block.settings.position != 'corner' }}" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0, "visible_if": "{{ block.settings.position != 'corner' }}" },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0, "visible_if": "{{ block.settings.position != 'corner' }}" }
+  ],
+  "presets": [{ "name": "EC Badges" }]
+}
+{% endschema %}

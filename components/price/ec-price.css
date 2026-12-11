@@ -1,0 +1,73 @@
+/*
+ * <ec-price>
+ * Price, then (on sale) the compare-at price and a savings badge on the same
+ * baseline. Supporting lines (unit price, tax, instalments) sit underneath in
+ * note size. Tokens from ec-tokens.css.
+ */
+
+ec-price {
+  display: grid;
+  gap: var(--ec-space-1);
+}
+
+.ec-price__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--ec-space-3);
+  row-gap: var(--ec-space-1);
+}
+
+.ec-price__now {
+  font-size: var(--_price-size, 22px);
+  font-weight: var(--ec-weight-medium);
+  line-height: var(--ec-leading-tight);
+  letter-spacing: var(--ec-track-title);
+}
+ec-price[data-size='md'] {
+  --_price-size: 18px;
+}
+ec-price[data-size='sm'] {
+  --_price-size: 15px;
+}
+ec-price[data-size='lg'] {
+  --_price-size: 22px;
+}
+
+/* The compare-at price and badge travel together. */
+.ec-price__sale {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ec-space-2);
+}
+.ec-price__sale[hidden] {
+  display: none;
+}
+.ec-price__was {
+  font-size: calc(var(--_price-size, 22px) * 0.72);
+  color: var(--ec-color-muted);
+  text-decoration-thickness: 1px;
+}
+/* The badge is a box; nudge it so its text shares the row's baseline. */
+.ec-price__save {
+  align-self: center;
+}
+
+.ec-price__meta {
+  margin: 0;
+  font-size: var(--ec-font-note);
+  line-height: var(--ec-leading-ui);
+  color: var(--ec-color-muted);
+}
+.ec-price__meta a {
+  color: inherit;
+}
+
+.ec-price__terms {
+  margin: var(--ec-space-1) 0 0;
+  font-size: var(--ec-font-note);
+}
+.ec-price__terms:empty,
+.ec-price__terms:not(:has(shopify-payment-terms)) {
+  display: none;
+}

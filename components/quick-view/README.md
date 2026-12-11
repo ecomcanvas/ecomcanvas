@@ -67,7 +67,6 @@ The window's signature moment.
 ## Without Pro
 
 - Rating (`rating`)
-- Price (a plain one until then) (`price`)
 
 These come with Pro. Until then each has a placeholder from
 `components/pro-placeholders/`, which the CLI adds for you. The component

@@ -62,12 +62,3 @@ field. The text and lettering are saved as properties ("Embroidery: Samuel",
   nothing about your delivery days.
 - A label starting with `_` is hidden from the cart, as Shopify hides it at
   checkout.
-
-## Without Pro
-
-- Date picker (`date-picker`)
-- Engraving (`engraving`)
-
-These come with Pro. Until then each has a placeholder from
-`components/pro-placeholders/`, which the CLI adds for you. The component
-works without them.

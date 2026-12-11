@@ -1,0 +1,26 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- liquid
+  assign swatch_product = ec_closest_product
+-%}
+{%- if swatch_product != blank -%}
+  {%- render 'ec-swatches', product: swatch_product, options: block.settings -%}
+{%- endif -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Swatches",
+  "settings": [
+    { "type": "paragraph", "content": "For product cards. Uses the colour option's Shopify swatches; hidden for products without a colour option." },
+    { "type": "range", "id": "max_swatches", "label": "Most swatches before +N", "min": 3, "max": 10, "step": 1, "default": 5 },
+    { "type": "text", "id": "label_sold_out", "label": "Sold out (screen readers)", "default": "sold out" },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [{ "name": "EC Swatches" }]
+}
+{% endschema %}

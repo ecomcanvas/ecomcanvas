@@ -1,0 +1,42 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- liquid
+  assign en_product = ec_closest_product
+-%}
+{%- if en_product != blank -%}
+  {%- render 'ec-engraving', product: en_product, options: block.settings, id: block.id -%}
+{%- endif -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Engraving",
+  "settings": [
+    { "type": "paragraph", "content": "A text field with a live preview of the words on the product image. The text and lettering are saved on the cart line and the order. The preview is a guide, not a proof: say so if the finished piece will differ. It can't add a charge; for a fee, sell engraving as a product with EC Bundle in its Add-ons style. Place above EC Add to cart." },
+    { "type": "text", "id": "label", "label": "Label", "default": "Engraving" },
+    { "type": "range", "id": "max_length", "label": "Characters allowed", "min": 1, "max": 40, "step": 1, "default": 12 },
+    { "type": "checkbox", "id": "required", "label": "Required", "default": false },
+    { "type": "checkbox", "id": "uppercase", "label": "Capitals only", "default": false },
+    { "type": "text", "id": "styles", "label": "Lettering styles", "default": "serif, sans, script", "info": "Any of serif, sans, script, separated by commas. One style hides the choice." },
+    { "type": "text", "id": "help", "label": "Help text", "default": "Up to [count] characters. Check your spelling: engraved items can’t be returned." },
+    { "type": "text", "id": "label_optional", "label": "Optional", "default": "optional" },
+    { "type": "text", "id": "label_left", "label": "Characters left", "default": "[count] left" },
+    { "type": "text", "id": "label_style", "label": "Lettering", "default": "Lettering", "info": "Also names the lettering on the order." },
+    { "type": "text", "id": "sample", "label": "Lettering sample", "default": "Abc" },
+    { "type": "header", "content": "Preview" },
+    { "type": "image_picker", "id": "image", "label": "Image", "info": "Leave empty to use the product's image. A straight-on photo of the surface works best." },
+    { "type": "range", "id": "position_x", "label": "Text position, across", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 50 },
+    { "type": "range", "id": "position_y", "label": "Text position, down", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 50 },
+    { "type": "range", "id": "text_size", "label": "Text size", "min": 2, "max": 20, "step": 1, "default": 7, "info": "As a share of the image's width." },
+    { "type": "range", "id": "rotation", "label": "Rotation", "min": -45, "max": 45, "step": 1, "unit": "deg", "default": 0 },
+    { "type": "color", "id": "text_color", "label": "Text colour", "info": "Leave empty for a soft dark, like an engraving or stitch." },
+    { "type": "text", "id": "placeholder", "label": "Before anything is typed", "default": "Your text" },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [{ "name": "EC Engraving" }]
+}
+{% endschema %}

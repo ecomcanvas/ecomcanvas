@@ -1,0 +1,135 @@
+{% doc %}
+  Renders the ecomcanvas date picker: a field that opens a small calendar.
+  Days you can't offer (too soon, too far ahead, closed weekdays, specific
+  dates) are shown but can't be chosen. Underneath is a real date input, so
+  it works in any form and without JavaScript. Give it a `name` to send it
+  with a form, a `form` id to attach it to one elsewhere, or
+  `attach: 'product'` to send it with EC Add to cart as a line item
+  property.
+
+  @param {string} [label] - The label
+  @param {string} [hint] - A quieter line under the field
+  @param {string} [name] - The field's name, e.g. properties[Delivery date] or attributes[Delivery date]
+  @param {string} [value] - The chosen date, YYYY-MM-DD
+  @param {number} [lead_days] - Earliest day, counted from today; defaults to 0
+  @param {number} [window_days] - How many days ahead can be chosen; defaults to 90
+  @param {string} [min] - Earliest date, YYYY-MM-DD (instead of lead_days)
+  @param {string} [max] - Latest date, YYYY-MM-DD (instead of window_days)
+  @param {string} [closed_days] - Weekday names that can't be chosen, e.g. "Sunday, Saturday"
+  @param {string} [blackout_dates] - Dates that can't be chosen, one per line, YYYY-MM-DD
+  @param {string} [week_start] - monday or sunday
+  @param {boolean} [required] - A date must be chosen before its form can be sent
+  @param {string} [form] - id of a form elsewhere on the page
+  @param {string} [placeholder] - What the empty field says, when it isn't "Choose a date" (e.g. "today")
+  @param {string} [labelled_by] - id of a label outside the picker, when another component draws it (leave `label` out)
+  @param {string} [described_by] - id of a hint or error outside the picker
+  @param {boolean} [disabled] - Starts disabled; follows the field if a script enables it
+  @param {string} [attach] - "product" sends it with EC Add to cart in the same section
+  @param {object} [options] - Wording (label_placeholder, label_optional, label_clear, label_previous, label_next, label_required, label_calendar)
+  @param {string} [id] - Unique id for this instance, such as block.id
+
+  @example
+  {% render 'ec-date-picker', label: 'Delivery date', name: 'properties[Delivery date]', lead_days: 2, closed_days: 'Sunday', attach: 'product', id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign uid = id | default: 'date' | prepend: 'ec-dp-'
+  assign now = 'now' | date: '%s' | plus: 0
+  assign lead = lead_days | default: 0
+  assign window = window_days | default: 90
+  assign first = min
+  if first == blank
+    assign first = lead | times: 86400 | plus: now | date: '%Y-%m-%d'
+  endif
+  assign last = max
+  if last == blank
+    assign last = lead | plus: window | times: 86400 | plus: now | date: '%Y-%m-%d'
+  endif
+
+  # Closed weekdays as numbers (Sunday is 0), from names in any case.
+  assign closed_names = closed_days | downcase
+  assign names = 'sun,mon,tue,wed,thu,fri,sat' | split: ','
+  assign closed = ''
+  for day_name in names
+    if closed_names contains day_name
+      assign closed = closed | append: forloop.index0 | append: ','
+    endif
+  endfor
+  assign blackout = blackout_dates | newline_to_br | strip_newlines | replace: '<br />', ',' | remove: ' '
+  assign empty_text = placeholder | default: options.label_placeholder | default: 'Choose a date'
+  assign starts = 1
+  if week_start == 'sunday'
+    assign starts = 0
+  endif
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-date-picker.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-date-picker.js' | asset_url }}" type="module"></script>
+
+<ec-date-picker
+  class="ec ec-dp"
+  data-closed="{{ closed }}"
+  data-blackout="{{ blackout | escape }}"
+  data-week-start="{{ starts }}"
+  data-label-placeholder="{{ empty_text | escape }}"
+  data-label-required="{{ options.label_required | default: 'Please choose a date.' | escape }}"
+  data-label-unavailable="{{ options.label_unavailable | default: 'not available' | escape }}"
+  data-label-today="{{ options.label_today | default: 'today' | escape }}"
+  {% if attach != blank %}data-attach="{{ attach | escape }}"{% endif %}
+>
+  {%- if label != blank -%}
+    <label class="ec-dp__label" for="{{ uid }}" id="{{ uid }}-label">
+      {{ label }}
+      {%- unless required -%}
+        <span class="ec-dp__optional">{{ options.label_optional | default: 'optional' }}</span>
+      {%- endunless -%}
+    </label>
+  {%- endif -%}
+
+  <div class="ec-dp__field">
+    {%- comment -%} The real field. With JavaScript it steps back and the button and calendar take over, keeping its value in step. {%- endcomment -%}
+    <input
+      class="ec-input ec-dp__input"
+      type="date"
+      id="{{ uid }}"
+      {% if name != blank %}name="{{ name | escape }}"{% endif %}
+      min="{{ first }}"
+      max="{{ last }}"
+      value="{{ value | escape }}"
+      {% if required %}required{% endif %}
+      {% if form != blank %}form="{{ form | escape }}"{% endif %}
+      {% if disabled %}disabled{% endif %}
+      aria-describedby="{{ uid }}-note{% if hint != blank %} {{ uid }}-hint{% endif %}{% if described_by != blank %} {{ described_by | escape }}{% endif %}"
+      data-ec-dp-input
+    >
+    <button type="button" class="ec-input ec-dp__trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ uid }}-calendar"{% if label != blank %} aria-labelledby="{{ uid }}-label {{ uid }}-value"{% elsif labelled_by != blank %} aria-labelledby="{{ labelled_by | escape }} {{ uid }}-value"{% endif %}{% if described_by != blank %} aria-describedby="{{ described_by | escape }}"{% endif %} data-ec-dp-trigger hidden>
+      <span class="ec-dp__value" id="{{ uid }}-value" data-ec-dp-value data-empty>{{ empty_text }}</span>
+      <svg class="ec-dp__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="13" height="12" rx="2.5"/><path d="M3.5 8.5h13M7 2.8v3M13 2.8v3"/></svg>
+    </button>
+
+    <div class="ec-dp__popover" id="{{ uid }}-calendar" role="dialog" aria-label="{{ options.label_calendar | default: label | default: 'Choose a date' | escape }}" data-ec-dp-popover hidden>
+      <div class="ec-dp__head">
+        <button type="button" class="ec-dp__nav" data-ec-dp-step="-1" aria-label="{{ options.label_previous | default: 'Previous month' | escape }}">
+          <svg data-ec-flip viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+        </button>
+        <p class="ec-dp__month" aria-live="polite" data-ec-dp-month></p>
+        <button type="button" class="ec-dp__nav" data-ec-dp-step="1" aria-label="{{ options.label_next | default: 'Next month' | escape }}">
+          <svg data-ec-flip viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>
+        </button>
+      </div>
+      <div class="ec-dp__weekdays" aria-hidden="true" data-ec-dp-weekdays></div>
+      <div class="ec-dp__grid" role="group" data-ec-dp-grid>
+        <span class="ec-dp__ring" aria-hidden="true" data-ec-dp-ring></span>
+      </div>
+      <div class="ec-dp__foot">
+        <button type="button" class="ec-dp__clear" data-ec-dp-clear hidden>{{ options.label_clear | default: 'Clear' }}</button>
+      </div>
+    </div>
+  </div>
+
+  {%- if hint != blank -%}
+    <p class="ec-dp__hint" id="{{ uid }}-hint">{{ hint }}</p>
+  {%- endif -%}
+  <div class="ec-note ec-dp__note" id="{{ uid }}-note" data-tone="error">
+    <div class="ec-note__inner"><p class="ec-note__text"></p></div>
+  </div>
+</ec-date-picker>

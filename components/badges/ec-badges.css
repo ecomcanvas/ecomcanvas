@@ -1,0 +1,140 @@
+/*
+ * EC Badges: a short row of .ec-badge labels (the badge itself is a core
+ * primitive in ec-tokens.css). Only sale is filled. Low stock carries a dot
+ * and sold out a ring in place of one, so none of them is told apart by
+ * colour alone. In a card's corner they stack on the image, with the same 8px
+ * inset as the wishlist heart opposite.
+ *
+ * The motion, and why: hovering or focusing the card turns the sale badge
+ * over, from the percentage to the money saved, when someone is looking
+ * closer at that one product. Each side is as wide as its own words, and the
+ * cell they share is as wide as the longer, so nothing around it moves. Touch
+ * screens show the percentage alone.
+ */
+
+.ec-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ec-space-1);
+}
+/* The sale badge's cell is wider than what shows at rest, so in a row it goes
+   last and on an image the badges stack: the spare room is never a gap. */
+.ec-badges .ec-badges__sale {
+  order: 1;
+}
+
+.ec-badges--corner {
+  position: absolute;
+  flex-direction: column;
+  align-items: start;
+  top: var(--ec-space-2);
+  inset-inline-start: var(--ec-space-2);
+  inset-inline-end: 56px; /* clear of the wishlist heart */
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- labels */
+
+.ec-badges .ec-badge {
+  padding-inline: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.ec-badges--corner .ec-badges__sale {
+  order: 0;
+}
+/* On an image, quiet badges need a surface of their own. */
+.ec-badges--corner .ec-badge:not([data-tone='sale']) {
+  background: var(--ec-color-bg);
+}
+/* Low stock: the library's warning dot. Sold out: the same dot, emptied. */
+.ec-badges .ec-badge:is([data-tone='warning'], [data-tone='muted'])::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  border-radius: var(--ec-radius-pill);
+  background: currentColor;
+}
+.ec-badges .ec-badge[data-tone='muted']::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* ---------------------------------------------------------- the turn */
+
+/* Two sides in one cell. One tips away to edge-on and hides, then the
+   other comes round from there: so there's no back to hide and nothing for
+   a card's own overflow or filter to flatten. */
+.ec-badges .ec-badge.ec-badges__sale {
+  display: inline-grid;
+  padding: 0;
+  background: none;
+}
+.ec-badges__face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 22px;
+  padding-inline: 9px;
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-accent);
+  transform: perspective(220px) rotateX(0deg);
+  visibility: visible;
+  transition: transform var(--ec-dur-exit) var(--ec-ease-out) var(--ec-dur-press), visibility var(--ec-dur-exit) var(--ec-dur-press);
+}
+/* The other side, only where there's a pointer or a keyboard to turn it.
+   It's there at rest too, unseen, so the badge keeps one width. */
+.ec-badges__face + .ec-badges__face {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-badges__face + .ec-badges__face {
+    display: inline-flex;
+    transform: perspective(220px) rotateX(-90deg);
+    visibility: hidden;
+    transition: transform var(--ec-dur-press) var(--ec-ease-in), visibility var(--ec-dur-press);
+  }
+  /* EC Product card, Horizon's and Dawn's cards, any card marked
+     data-ec-badge-card, and the badge itself in running text. */
+  :is(.ec-pc, product-card, .card-wrapper, [data-ec-badge-card]):hover .ec-badges__face,
+  .ec-badges:hover .ec-badges__face,
+  .ec-badges[data-turned] .ec-badges__face {
+    transform: perspective(220px) rotateX(90deg);
+    visibility: hidden;
+    transition: transform var(--ec-dur-press) var(--ec-ease-in), visibility var(--ec-dur-press);
+  }
+  :is(.ec-pc, product-card, .card-wrapper, [data-ec-badge-card]):hover .ec-badges__face + .ec-badges__face,
+  .ec-badges:hover .ec-badges__face + .ec-badges__face,
+  .ec-badges[data-turned] .ec-badges__face + .ec-badges__face {
+    transform: perspective(220px) rotateX(0deg);
+    visibility: visible;
+    transition: transform var(--ec-dur-exit) var(--ec-ease-out) var(--ec-dur-press), visibility var(--ec-dur-exit) var(--ec-dur-press);
+  }
+  /* Kept apart, as a browser without :has() drops the whole list: a card
+     with keyboard focus in it, and whatever image a corner badge is pinned
+     to in any other card. */
+  :is(.ec-pc, product-card, .card-wrapper, [data-ec-badge-card]):has(:focus-visible) .ec-badges__face,
+  a:focus-visible .ec-badges__face,
+  :has(> .ec-badges--corner):hover > .ec-badges--corner .ec-badges__face {
+    transform: perspective(220px) rotateX(90deg);
+    visibility: hidden;
+    transition: transform var(--ec-dur-press) var(--ec-ease-in), visibility var(--ec-dur-press);
+  }
+  :is(.ec-pc, product-card, .card-wrapper, [data-ec-badge-card]):has(:focus-visible) .ec-badges__face + .ec-badges__face,
+  a:focus-visible .ec-badges__face + .ec-badges__face,
+  :has(> .ec-badges--corner):hover > .ec-badges--corner .ec-badges__face + .ec-badges__face {
+    transform: perspective(220px) rotateX(0deg);
+    visibility: visible;
+    transition: transform var(--ec-dur-exit) var(--ec-ease-out) var(--ec-dur-press), visibility var(--ec-dur-exit) var(--ec-dur-press);
+  }
+}
+
+@media (forced-colors: active) {
+  .ec-badges .ec-badge:not(.ec-badges__sale),
+  .ec-badges__face {
+    border: 1px solid CanvasText;
+  }
+}

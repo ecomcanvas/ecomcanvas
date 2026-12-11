@@ -1,0 +1,329 @@
+/*
+ * <ec-testimonials>
+ * Pile: one quote, large, on top of a small pile of cards, the next two
+ * showing under its edges, slightly turned. Row: quote cards in a row that
+ * snaps card by card, three across on wide screens.
+ *
+ * The motion, and why (pile): the top card is taken off to the side and goes
+ * round to the back, so it's plain where it went and that there are more; the
+ * ones under it straighten up at the same time, so the next quote can be read
+ * at once. A dragged card follows the finger and the pile rises as it goes.
+ * Arrow keys change the quote without moving anything. Without JavaScript
+ * every quote is simply listed. Tokens from ec-tokens.css.
+ */
+
+ec-testimonials {
+  display: block;
+  container-type: inline-size;
+}
+
+.ec-tm__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-4);
+  margin-bottom: var(--ec-space-4);
+}
+.ec-tm__heading {
+  margin: 0;
+  font-size: var(--ec-font-title);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-track-title);
+  text-wrap: balance;
+}
+
+.ec-tm__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+}
+.ec-tm__count {
+  min-width: 5ch;
+  font-size: var(--ec-font-label);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  /* 2 / 4 reads the same way in both directions */
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.ec-tm__arrow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ec-icon-button);
+  height: var(--ec-icon-button);
+  margin: 0;
+  padding: 0;
+  border: var(--ec-border-width) solid var(--ec-color-line-strong);
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-bg);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    scale var(--ec-dur-enter) var(--ec-ease-spring),
+    border-color var(--ec-dur-hover) var(--ec-ease-out),
+    opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-tm__arrow::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.ec-tm__arrow svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-tm__arrow[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-tm__arrow:not([aria-disabled='true']):hover {
+    border-color: var(--ec-color-fg);
+  }
+}
+/* Nothing to scroll, or no JavaScript yet: no arrows. */
+ec-testimonials[data-layout='row']:not(:defined) .ec-tm__nav,
+ec-testimonials:not([data-layout]):not(:defined) .ec-tm__nav,
+ec-testimonials[data-fits] .ec-tm__nav {
+  visibility: hidden;
+}
+
+.ec-tm__track {
+  --_gap: var(--ec-space-3);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 2 * var(--_gap)) / 3);
+  gap: var(--_gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.ec-tm__track:focus-visible {
+  outline-offset: 4px;
+}
+.ec-tm__track::-webkit-scrollbar {
+  display: none;
+}
+@container (max-width: 760px) {
+  .ec-tm__track {
+    grid-auto-columns: calc((100% - var(--_gap)) / 2);
+  }
+}
+@container (max-width: 520px) {
+  .ec-tm__track {
+    grid-auto-columns: 84%;
+  }
+}
+
+.ec-tm__card {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.ec-tm__figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-3);
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: var(--ec-space-5);
+  border-radius: var(--ec-radius-card);
+}
+
+.ec-tm__stars {
+  --_star: 14px;
+  --_mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.6l2.5 5.3 5.8.7-4.3 4 1.1 5.8L10 14.6l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7z'/%3E%3C/svg%3E");
+  position: relative;
+  width: calc(var(--_star) * 5);
+  height: var(--_star);
+  background: var(--ec-color-line-strong);
+  -webkit-mask: var(--_mask) left center / var(--_star) var(--_star) repeat-x;
+  mask: var(--_mask) left center / var(--_star) var(--_star) repeat-x;
+}
+.ec-tm__stars::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: var(--_pct, 100%);
+  background: var(--ec-palette-saffron);
+}
+
+.ec-tm__quote {
+  flex: 1;
+  margin: 0;
+  font-size: var(--ec-font-text);
+  line-height: var(--ec-leading-body);
+  text-wrap: pretty;
+}
+.ec-tm__by {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  font-size: var(--ec-font-note);
+  line-height: var(--ec-leading-ui);
+}
+/* A colour circle (core's .ec-face) or the customer's photo, same size */
+.ec-tm__face {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ec-tm__who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ec-tm__author {
+  font-weight: var(--ec-weight-medium);
+}
+.ec-tm__detail {
+  color: var(--ec-color-muted);
+}
+
+/* ------------------------------------------------------------------ pile */
+.ec-tm[data-layout='pile'] {
+  /* A card taken off to the side never widens the page. The section's own
+     side padding is taken in, so on a phone it goes to the screen's edge. */
+  overflow-x: clip;
+  margin-inline: -16px;
+  padding-inline: 16px;
+}
+.ec-tm[data-layout='pile'] > * {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.ec-tm[data-layout='pile'] .ec-tm__track {
+  --ec-tm-lift: 0;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: row;
+  grid-auto-columns: minmax(0, 1fr);
+  overscroll-behavior: auto;
+  overflow: visible;
+  /* Room for the cards underneath to show */
+  padding: var(--ec-space-2) 0 var(--ec-space-5);
+  scroll-snap-type: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* The ring goes round the quote on top, not the space round the pile */
+.ec-tm[data-layout='pile'] .ec-tm__track:focus-visible {
+  outline: 0;
+}
+.ec-tm[data-layout='pile'] .ec-tm__track:focus-visible .ec-tm__card[data-rank='0'] .ec-tm__figure {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+/* The arrows stay on top of a card going past */
+.ec-tm[data-layout='pile'] .ec-tm__head {
+  position: relative;
+  z-index: 1;
+}
+.ec-tm[data-layout='pile'] .ec-tm__card {
+  --_y: 0px;
+  --_x: 0px;
+  --_turn: 0deg;
+  position: relative;
+  grid-area: 1 / 1;
+  translate: calc(var(--_x) * var(--ec-dir, 1)) var(--_y);
+  rotate: calc(var(--_turn) * var(--ec-dir, 1));
+  transition:
+    translate var(--ec-dur-panel) var(--ec-ease-out),
+    rotate var(--ec-dur-panel) var(--ec-ease-out);
+}
+.ec-tm[data-layout='pile'] .ec-tm__card[data-rank='0'] {
+  cursor: grab;
+}
+.ec-tm[data-layout='pile'] .ec-tm__card[data-rank='1'] {
+  --_x: calc(5px * (1 - var(--ec-tm-lift)));
+  --_y: calc(8px * (1 - var(--ec-tm-lift)));
+  --_turn: calc(1.5deg * (1 - var(--ec-tm-lift)));
+}
+.ec-tm[data-layout='pile'] .ec-tm__card[data-rank='2'] {
+  --_x: calc(-4px + 9px * var(--ec-tm-lift));
+  --_y: calc(14px - 6px * var(--ec-tm-lift));
+  --_turn: calc(-2deg + 3.5deg * var(--ec-tm-lift));
+}
+.ec-tm[data-layout='pile'] .ec-tm__card[data-rank='3'] {
+  --_x: -4px;
+  --_y: 14px;
+  --_turn: -2deg;
+}
+/* Where there's room to the sides, the list runs the whole width and fades
+   out at its ends, so a card taken off dips out of sight softly instead of
+   being cut. The extra room above and below is for its corners. */
+@container (min-width: 760px) {
+  .ec-tm[data-layout='pile'] .ec-tm__track {
+    --_side: calc((100cqi - 640px) / 2);
+    max-width: none;
+    margin-block: calc(var(--ec-space-5) * -1);
+    padding: calc(var(--ec-space-5) + var(--ec-space-2)) var(--_side) calc(var(--ec-space-5) * 2);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 48px calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 48px calc(100% - 48px), transparent);
+  }
+}
+/* Under the finger, and from the keyboard, nothing eases */
+.ec-tm[data-layout='pile'] .ec-tm__track:is([data-dragging], [data-still]) .ec-tm__card {
+  transition: none;
+}
+.ec-tm__track[data-dragging] .ec-tm__card {
+  cursor: grabbing;
+}
+.ec-tm[data-layout='pile'] .ec-tm__figure {
+  min-height: 220px;
+  padding: clamp(24px, 5cqi, 40px);
+  gap: var(--ec-space-4);
+  /* Cards of one colour on top of each other need an edge */
+  box-shadow: 0 0 0 1px var(--ec-color-line-strong);
+}
+.ec-tm[data-layout='pile'] .ec-tm__quote {
+  font-size: var(--ec-font-headline);
+  line-height: var(--ec-leading-ui);
+  letter-spacing: var(--ec-track-display);
+}
+.ec-tm[data-layout='pile'] .ec-tm__quote[data-long] {
+  font-size: var(--ec-font-title);
+  line-height: var(--ec-leading-body);
+  letter-spacing: var(--ec-track-title);
+}
+.ec-tm[data-layout='pile'] .ec-tm__stars {
+  --_star: 16px;
+}
+.ec-tm[data-layout='pile'] .ec-tm__by {
+  font-size: var(--ec-font-label);
+}
+/* No script: every quote, one under the other */
+@media (scripting: none) {
+  .ec-tm__nav {
+    display: none;
+  }
+  .ec-tm[data-layout='pile'] .ec-tm__track {
+    gap: var(--ec-space-3);
+  }
+  .ec-tm[data-layout='pile'] .ec-tm__card {
+    grid-area: auto;
+    translate: none;
+    rotate: none;
+    cursor: auto;
+  }
+  .ec-tm[data-layout='pile'] .ec-tm__figure {
+    min-height: 0;
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ec-tm[data-layout='pile'] .ec-tm__card {
+    transition: none;
+  }
+}

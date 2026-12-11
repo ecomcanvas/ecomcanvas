@@ -1,0 +1,92 @@
+{% doc %}
+  Renders the ecomcanvas price: the price, the compare-at price struck
+  through and a "Save 20%" badge when on sale, an optional line about tax
+  and shipping, unit price, and Shop Pay instalments. Follows the variant
+  picker in the same section.
+
+  @param {product} product - The product
+  @param {object} [options] - Block or section settings
+  @param {string} [id] - Unique id for this instance, such as block.id
+  @param {string} [size] - sm, md or lg; overrides options.price_size
+
+  @example
+  {% render 'ec-price', product: product, options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign size = size | default: options.price_size | default: 'lg'
+  assign savings = options.savings | default: 'percent'
+  assign label_save = options.label_save | default: 'Save [amount]'
+  assign label_sale = options.label_sale_price | default: 'Sale price'
+  assign label_regular = options.label_regular_price | default: 'Regular price'
+  assign on_sale = false
+  if variant.compare_at_price > variant.price
+    assign on_sale = true
+  endif
+  assign save_text = ''
+  if on_sale
+    assign diff = variant.compare_at_price | minus: variant.price
+    if savings == 'amount'
+      assign amount = diff | money_without_trailing_zeros
+    else
+      assign pct = diff | times: 100 | divided_by: variant.compare_at_price
+      assign amount = pct | append: '%'
+    endif
+    assign save_text = label_save | replace: '[amount]', amount
+  endif
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-price.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-price.js' | asset_url }}" type="module"></script>
+
+<ec-price
+  class="ec ec-price"
+  data-size="{{ size }}"
+  data-savings="{{ savings }}"
+  data-label-save="{{ label_save | escape }}"
+  data-label-sale="{{ label_sale | escape }}"
+  data-label-regular="{{ label_regular | escape }}"
+  {% if on_sale %}data-on-sale{% endif %}
+>
+  <div class="ec-price__row">
+    <span class="ec-sr-only" data-ec-price-label>{% if on_sale %}{{ label_sale }}{% else %}{{ label_regular }}{% endif %}</span>
+    <span class="ec-price__now" data-ec-num data-cents="{{ variant.price }}">{{ variant.price | money }}</span>
+    <span class="ec-price__sale"{% unless on_sale %} hidden{% endunless %}>
+      <span class="ec-sr-only">{{ label_regular }}</span>
+      <s class="ec-price__was" data-ec-num>{{ variant.compare_at_price | money }}</s>
+      {%- if savings != 'none' -%}
+        <span class="ec-badge ec-price__save" data-tone="sale" data-ec-num>{{ save_text }}</span>
+      {%- endif -%}
+    </span>
+  </div>
+
+  {%- if variant.unit_price_measurement -%}
+    <p class="ec-price__meta ec-price__unit" data-ec-num>
+      {{- variant.unit_price | money }}/
+      {%- if variant.unit_price_measurement.reference_value != 1 -%}
+        {{- variant.unit_price_measurement.reference_value -}}
+      {%- endif -%}
+      {{- variant.unit_price_measurement.reference_unit -}}
+    </p>
+  {%- endif -%}
+
+  {%- if options.show_tax_note != false -%}
+    <p class="ec-price__meta">
+      {%- if options.tax_note != blank -%}
+        {{ options.tax_note }}
+      {%- elsif shop.taxes_included -%}
+        Tax included. Shipping calculated at checkout.
+      {%- else -%}
+        Shipping and taxes calculated at checkout.
+      {%- endif -%}
+    </p>
+  {%- endif -%}
+
+  {%- if options.show_installments -%}
+    {%- capture terms_id -%}ec-price-terms-{{ id | default: product.id }}{%- endcapture -%}
+    {%- form 'product', product, id: terms_id, class: 'ec-price__terms' -%}
+      <input type="hidden" name="id" value="{{ variant.id }}">
+      {{ form | payment_terms }}
+    {%- endform -%}
+  {%- endif -%}
+</ec-price>

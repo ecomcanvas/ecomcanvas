@@ -1,0 +1,102 @@
+{% doc %}
+  Renders up to two ecomcanvas badges for a product, most useful first:
+  Sold out, Sale (or "-20%"), Low stock, New. With a mouse or keyboard on
+  its card, "-20%" turns over to the money saved. No JavaScript.
+
+  @param {product} product - The product
+  @param {object} [options] - Block settings (labels, thresholds)
+  @param {boolean} [corner] - Pin to the top-left corner of the nearest positioned container (card images)
+
+  @example
+  {% render 'ec-badges', product: card_product, corner: true %}
+{% enddoc %}
+{%- liquid
+  assign max = options.max_badges | default: 2
+  assign low_at = options.low_stock_at | default: 5
+  assign new_days = options.new_days | default: 30
+  assign sale_style = options.sale_style | default: 'percent'
+  assign label_sold_out = options.label_sold_out | default: 'Sold out'
+  assign label_sale = options.label_sale | default: 'Sale'
+  assign label_save = options.label_save | default: 'Save [amount]'
+  assign label_low = options.label_low_stock | default: 'Low stock'
+  assign label_new = options.label_new | default: 'New'
+
+  assign stock = 0
+  assign tracked = false
+  for v in product.variants
+    if v.inventory_management == 'shopify' and v.inventory_policy == 'deny'
+      assign tracked = true
+      if v.inventory_quantity > 0
+        assign stock = stock | plus: v.inventory_quantity
+      endif
+    endif
+  endfor
+
+  assign is_new = false
+  if product.tags contains 'new' or product.tags contains 'New'
+    assign is_new = true
+  elsif product.published_at != blank and new_days > 0
+    assign published = product.published_at | date: '%s' | plus: 0
+    assign now = 'now' | date: '%s' | plus: 0
+    assign age_days = now | minus: published | divided_by: 86400
+    if age_days < new_days
+      assign is_new = true
+    endif
+  endif
+
+  # The sale. A product's lowest price and lowest compare-at price can belong
+  # to different variants, which would overstate the discount, so the figures
+  # come from one variant: an available one at the price the card shows.
+  # If only others are reduced, the badge says Sale without a figure.
+  assign on_sale = false
+  assign offer = nil
+  for v in product.variants
+    if v.available and v.compare_at_price > v.price
+      assign on_sale = true
+      if offer == nil and v.price == product.price
+        assign offer = v
+      endif
+    endif
+  endfor
+
+  assign shown = 0
+-%}
+{%- capture badges -%}
+  {%- unless product.available -%}
+    <span class="ec-badge" data-tone="muted">{{ label_sold_out }}</span>
+    {%- assign shown = shown | plus: 1 -%}
+  {%- endunless -%}
+  {%- if product.available and on_sale and shown < max -%}
+    {%- liquid
+      assign off = 0
+      if offer != nil
+        assign off = offer.compare_at_price | minus: offer.price | times: 100 | divided_by: offer.compare_at_price
+      endif
+    -%}
+    {%- if sale_style == 'percent' and off > 0 -%}
+      {%- if options.sale_turn != false -%}
+        {%- capture amount -%}{{ offer.compare_at_price | minus: offer.price | money }}{%- endcapture -%}
+        {%- assign save = label_save | replace: '[amount]', amount -%}
+        <span class="ec-badge ec-badges__sale" data-tone="sale"><span class="ec-sr-only">{{ label_sale }}: −{{ off }}%, {{ save }}</span><span class="ec-badges__face" aria-hidden="true">−{{ off }}%</span><span class="ec-badges__face" aria-hidden="true">{{ save }}</span></span>
+      {%- else -%}
+        <span class="ec-badge" data-tone="sale">−{{ off }}%</span>
+      {%- endif -%}
+    {%- else -%}
+      <span class="ec-badge" data-tone="sale">{{ label_sale }}</span>
+    {%- endif -%}
+    {%- assign shown = shown | plus: 1 -%}
+  {%- endif -%}
+  {%- if product.available and tracked and stock > 0 and stock <= low_at and shown < max -%}
+    <span class="ec-badge" data-tone="warning">{{ label_low }}</span>
+    {%- assign shown = shown | plus: 1 -%}
+  {%- endif -%}
+  {%- if is_new and shown < max -%}
+    <span class="ec-badge">{{ label_new }}</span>
+    {%- assign shown = shown | plus: 1 -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- if shown > 0 -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-badges.css' | asset_url | stylesheet_tag }}
+  <div class="ec ec-badges{% if corner %} ec-badges--corner{% endif %}">{{ badges }}</div>
+{%- endif -%}

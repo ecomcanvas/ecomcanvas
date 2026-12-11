@@ -1,0 +1,109 @@
+/*
+ * <ec-swatches>
+ * A row of 20px colour dots under a card's image. The chosen one gets a ring
+ * (same 2px gap as focus rings); sold-out colours get a diagonal stroke, as in
+ * the variant picker. Tokens from ec-tokens.css.
+ */
+
+ec-swatches {
+  display: block;
+}
+
+.ec-sw__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ec-space-2);
+  padding: var(--ec-space-1) 0; /* room for the ring */
+}
+
+.ec-sw__swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius-pill);
+  background: var(--_swatch, var(--ec-color-fill));
+  /* A hairline so pale colours don't vanish into the page */
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 14%, transparent);
+  cursor: pointer;
+  outline-offset: 3px;
+  transition: box-shadow var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* 28px hit area, touching the next one's but not overlapping */
+.ec-sw__swatch::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--ec-radius-pill);
+}
+/* Touch: 24px dots 12px apart; each hit area is 36px and stops where the
+   next begins. Card swatches are a shortcut: the product page's picker has
+   full-size targets. */
+@media (pointer: coarse) {
+  .ec-sw__list {
+    gap: var(--ec-space-3);
+  }
+  .ec-sw__swatch {
+    width: 24px;
+    height: 24px;
+  }
+  .ec-sw__swatch::before {
+    inset: -6px;
+  }
+}
+.ec-sw__swatch[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 14%, transparent),
+    0 0 0 2px var(--ec-color-bg),
+    0 0 0 3px var(--ec-color-fg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-sw__swatch:not([aria-pressed='true']):hover {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 14%, transparent),
+      0 0 0 2px var(--ec-color-bg),
+      0 0 0 3px var(--ec-color-line-strong);
+  }
+}
+.ec-sw__swatch[data-sold-out]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, transparent calc(50% - 0.75px), var(--ec-color-bg) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+}
+
+.ec-sw__initial {
+  font-size: var(--ec-font-micro);
+  font-weight: var(--ec-weight-medium);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.ec-sw__more {
+  font-size: var(--ec-font-note);
+  color: var(--ec-color-muted);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-sw__more:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--ec-underline-offset);
+  }
+}
+
+/* The incoming image while it fades in over the old one */
+.ec-sw-incoming {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
