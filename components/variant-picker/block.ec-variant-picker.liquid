@@ -1,0 +1,111 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- assign product = block.settings.product | default: ec_closest_product -%}
+{%- render 'ec-variant-picker', product: product, options: block.settings, id: block.id -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Variant picker",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "header",
+      "content": "Labels"
+    },
+    {
+      "type": "text",
+      "id": "label_sold_out",
+      "label": "Sold out (screen readers)",
+      "default": "sold out"
+    },
+    {
+      "type": "text",
+      "id": "label_unavailable",
+      "label": "Unavailable (screen readers)",
+      "default": "unavailable"
+    },
+    {
+      "type": "text",
+      "id": "label_low_stock",
+      "label": "Low stock",
+      "default": "Only [count] left",
+      "info": "[count] is replaced with the number in stock."
+    },
+    {
+      "type": "header",
+      "content": "Behaviour"
+    },
+    {
+      "type": "checkbox",
+      "id": "update_url",
+      "label": "Update the page address",
+      "default": true,
+      "info": "Adds ?variant= so the link opens the chosen variant."
+    },
+    {
+      "type": "checkbox",
+      "id": "swap_image",
+      "label": "Swap the product image",
+      "default": true,
+      "info": "Crossfades to the variant's image. Needs an image inside an element with data-ec-media."
+    },
+    {
+      "type": "range",
+      "id": "low_stock_threshold",
+      "label": "Show low stock at or below",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 5,
+      "info": "0 turns the low stock note off."
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "select",
+      "id": "size",
+      "label": "Size",
+      "options": [
+        { "value": "sm", "label": "Small" },
+        { "value": "md", "label": "Medium" },
+        { "value": "lg", "label": "Large" }
+      ],
+      "default": "md"
+    },
+    {
+      "type": "checkbox",
+      "id": "custom_radius",
+      "label": "Custom corner radius",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 8,
+      "visible_if": "{{ block.settings.custom_radius }}"
+    },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [
+    {
+      "name": "EC Variant picker"
+    }
+  ]
+}
+{% endschema %}

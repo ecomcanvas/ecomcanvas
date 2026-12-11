@@ -1,0 +1,39 @@
+{%- render 'ec-endorsement', options: block.settings -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Endorsement",
+  "settings": [
+    { "type": "paragraph", "content": "A banner of social proof: a title between laurels, one line with the number that matters, a few faces and a link. Keep the claim true and checkable." },
+    { "type": "select", "id": "icon", "label": "Icon", "default": "star", "options": [
+      { "value": "star", "label": "Star" },
+      { "value": "award", "label": "Award" },
+      { "value": "leaf", "label": "Leaf" },
+      { "value": "heart", "label": "Heart" },
+      { "value": "none", "label": "None" }
+    ] },
+    { "type": "text", "id": "title", "label": "Title", "default": "Customers’ choice" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p><strong>2,400+ customers</strong>, including 600 who reorder every month, rate this five stars in verified reviews.</p>" },
+    { "type": "header", "content": "Faces" },
+    { "type": "checkbox", "id": "show_faces", "label": "Show faces", "default": true, "info": "With no photos chosen, three colour circles stand in." },
+    { "type": "image_picker", "id": "avatar_1", "label": "Face 1" },
+    { "type": "image_picker", "id": "avatar_2", "label": "Face 2" },
+    { "type": "image_picker", "id": "avatar_3", "label": "Face 3" },
+    { "type": "image_picker", "id": "avatar_4", "label": "Face 4" },
+    { "type": "header", "content": "Link" },
+    { "type": "text", "id": "link_label", "label": "Label", "default": "Read the reviews" },
+    { "type": "url", "id": "link", "label": "Link", "info": "The whole banner links here. Product reviews are often at #reviews." },
+    { "type": "header", "content": "Style" },
+    { "type": "select", "id": "tone", "label": "Background", "default": "tinted", "options": [
+      { "value": "tinted", "label": "Tinted" },
+      { "value": "plain", "label": "Plain with a hairline" }
+    ] },
+    { "type": "checkbox", "id": "tilt", "label": "Tilt in 3D on hover", "default": true, "info": "Mouse only. Still on touch screens and with reduced motion." },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [{ "name": "EC Endorsement" }]
+}
+{% endschema %}

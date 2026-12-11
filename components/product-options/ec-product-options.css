@@ -1,0 +1,146 @@
+/*
+ * <ec-product-options>
+ * A column of labelled fields in the library's input style: text with a
+ * character countdown, a select, pill choices, a tick box, a date. Errors
+ * ease in under the field they belong to, and one line under EC Add to cart
+ * names everything missing. Tokens from ec-tokens.css.
+ */
+
+ec-product-options {
+  display: grid;
+  gap: var(--ec-group-gap);
+}
+.ec-po__field {
+  display: grid;
+  min-width: 0;
+}
+.ec-po__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ec-space-3);
+}
+.ec-po__label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ec-space-2);
+  margin-bottom: var(--ec-label-gap);
+  padding: 0;
+  font-size: var(--ec-font-label);
+  font-weight: var(--ec-weight-medium);
+}
+.ec-po__optional {
+  font-size: var(--ec-font-note);
+  font-weight: var(--ec-weight-regular);
+  color: var(--ec-color-muted);
+}
+.ec-po__count {
+  font-size: var(--ec-font-note);
+  color: var(--ec-color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ec-po__count[data-low] {
+  color: var(--ec-color-warning);
+}
+
+.ec-po .ec-po__textarea {
+  min-height: 84px;
+  padding-block: var(--ec-space-3);
+  line-height: var(--ec-leading-ui);
+  resize: vertical;
+}
+.ec-po .ec-po__select {
+  padding-inline-end: 36px;
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23808080' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.ec-po .ec-po__select:dir(rtl) {
+  background-position: left 14px center;
+}
+/* Fields default to the system's text colour, which the error colour mixes
+   with: without this their red and the pills' red are two different reds. */
+.ec-po .ec-input {
+  color: inherit;
+}
+.ec-po__field[data-invalid] .ec-input {
+  border-color: var(--ec-color-error);
+}
+
+/* Pill choices */
+.ec-po__choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ec-po__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ec-space-2);
+}
+.ec-po__pill {
+  position: relative;
+  cursor: pointer;
+}
+.ec-po__pill span {
+  display: grid;
+  place-items: center;
+  min-height: var(--ec-control-height);
+  padding: 0 var(--ec-control-padding);
+  border: var(--ec-border-width) solid var(--ec-color-line-strong);
+  border-radius: var(--ec-radius-control);
+  font-size: var(--ec-control-font);
+  transition:
+    border-color var(--ec-dur-hover) var(--ec-ease-out),
+    box-shadow var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-po__pill:hover span {
+    border-color: var(--ec-color-fg);
+  }
+}
+.ec-po__pill:active span {
+  scale: var(--ec-press-scale);
+}
+.ec-po__pill input:checked + span {
+  border-color: var(--ec-color-fg);
+  box-shadow: inset 0 0 0 1px var(--ec-color-fg);
+}
+.ec-po__pill input:focus-visible + span {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+.ec-po__field[data-invalid] .ec-po__pill span {
+  border-color: var(--ec-color-error);
+}
+
+/* Tick box */
+.ec-po__check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  min-height: 44px;
+  font-size: var(--ec-control-font);
+  cursor: pointer;
+}
+.ec-po__box {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ec-po__field[data-invalid] .ec-po__box:not(:checked) + .ec-tick {
+  box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-error);
+}

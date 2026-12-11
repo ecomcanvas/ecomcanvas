@@ -1,0 +1,13 @@
+{% doc %}
+  A small badge with the number of saved products, for a header icon. Hidden
+  while the wishlist is empty; the number rolls as it changes.
+
+  @example
+  {% render 'ec-wishlist-count' %}
+{% enddoc %}
+{%- render 'ec-core' -%}
+{{ 'ec-wishlist.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-wishlist.js' | asset_url }}" type="module"></script>
+<ec-wishlist-count class="ec" data-empty aria-label="Saved items">
+  <span data-ec-num>0</span>
+</ec-wishlist-count>

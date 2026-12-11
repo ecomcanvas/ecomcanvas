@@ -1,0 +1,668 @@
+{%- liquid
+  assign uid = section.id | prepend: 'ec-cpg-'
+  assign s = section.settings
+  assign label_title = s.label_title | default: 'Your cart'
+  assign label_subtotal = s.label_subtotal | default: 'Subtotal'
+  assign label_tax = s.label_tax | default: 'Taxes and shipping calculated at checkout.'
+  assign label_checkout = s.label_checkout | default: 'Check out'
+  assign label_removed = s.label_removed | default: 'Removed [title].'
+  assign checkout_form = uid | append: '-checkout'
+  assign has_tiers = false
+  for block in section.blocks
+    if block.type == 'tier'
+      assign has_tiers = true
+    endif
+  endfor
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-cart-drawer.css' | asset_url | stylesheet_tag }}
+{{ 'ec-cart-page.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-cart-page.js' | asset_url }}" type="module"></script>
+
+<ec-cart-page
+  class="ec ec-cd ec-cpg"
+  data-size="lg"
+  data-ec-cart-section="{{ section.id }}"
+  data-label-removed="{{ label_removed | escape }}"
+  data-label-undo="Undo"
+  data-label-restored="[title] is back in your cart."
+  undo="6"
+  {% if cart.item_count == 0 %}
+    data-empty
+  {% endif %}
+  {% if s.custom_radius %}
+    style="--ec-radius-override: {{ s.radius }}px;"
+  {% endif %}
+>
+  <div class="ec-cpg__inner">
+  <div class="ec-cpg__head">
+    {%- if s.main_heading != false -%}
+      <h1 class="ec-cpg__title">
+        {{ label_title }}
+        <span class="ec-cd__count" data-ec-num>{{ cart.item_count }}</span>
+      </h1>
+    {%- else -%}
+      <h2 class="ec-cpg__title">
+        {{ label_title }}
+        <span class="ec-cd__count" data-ec-num>{{ cart.item_count }}</span>
+      </h2>
+    {%- endif -%}
+    <a class="ec-cpg__continue" href="{{ routes.all_products_collection_url }}">{{ s.label_continue | default: 'Continue shopping' }}</a>
+  </div>
+
+  <div class="ec-cpg__layout">
+    <div class="ec-cpg__main">
+      {%- if has_tiers -%}
+        <div class="ec-cd__rewards" {% if cart.item_count == 0 %}hidden{% endif %}>
+          {%- render 'ec-rewards-bar', blocks: section.blocks, options: section.settings, id: section.id -%}
+        </div>
+      {%- endif -%}
+
+      <ul class="ec-cd__lines" role="list">
+        {%- for item in cart.items -%}
+          {%- render 'ec-cart-line', item: item, options: s, id: section.id, index: forloop.index, form: checkout_form -%}
+        {%- endfor -%}
+      </ul>
+
+      <div class="ec-cd__empty" {% unless cart.item_count == 0 %}hidden{% endunless %}>
+        <svg class="ec-cd__empty-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+          <path d="M9 14h22l-1.6 19.2a2 2 0 0 1-2 1.8H12.6a2 2 0 0 1-2-1.8L9 14Z" />
+          <path d="M15 17v-5a5 5 0 0 1 10 0v5" />
+        </svg>
+        <p class="ec-cd__empty-title">{{ s.label_empty_title | default: 'Your cart is empty' }}</p>
+        <p class="ec-cd__empty-text">{{ s.label_empty_text | default: 'Anything you add will wait here.' }}</p>
+        <a class="ec-cd__empty-link ec-press" href="{{ routes.all_products_collection_url }}">{{ s.label_empty_link | default: 'Continue shopping' }}</a>
+      </div>
+
+      {%- if s.upsell_products != blank -%}
+        <div class="ec-cpg__upsell">
+          {%- render 'ec-cart-upsell',
+            products: s.upsell_products,
+            limit: s.upsell_limit,
+            heading: s.label_upsell,
+            label_add: s.label_upsell_add
+          -%}
+        </div>
+      {%- endif -%}
+      {%- if s.show_save_for_later -%}
+        {%- render 'ec-save-for-later', options: s -%}
+      {%- endif -%}
+    </div>
+
+    <aside class="ec-cpg__side ec-cd__foot" aria-labelledby="{{ uid }}-summary" {% if cart.item_count == 0 %}hidden{% endif %}>
+      <div class="ec-cpg__summary">
+        <h2 class="ec-cpg__summary-title" id="{{ uid }}-summary">{{ s.label_summary | default: 'Summary' }}</h2>
+
+        {%- capture extras -%}
+          {%- render 'ec-cart-extras', options: s, blocks: section.blocks, id: section.id, form: checkout_form -%}
+        {%- endcapture -%}
+        {%- assign extras = extras | strip -%}
+        {%- if extras != blank -%}
+          <div class="ec-cd__extras">
+            {{ extras }}
+          </div>
+        {%- endif -%}
+
+        <div class="ec-cpg__total">
+          <div class="ec-cd__subtotal">
+            <span>{{ label_subtotal }}</span>
+            <span class="ec-cd__subtotal-amount" data-ec-num>{{ cart.total_price | money }}</span>
+          </div>
+          {%- if s.show_savings -%}
+            {%- render 'ec-cart-savings', options: s -%}
+          {%- endif -%}
+          <p class="ec-cd__tax">{{ label_tax }}</p>
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'terms' -%}
+              {%- liquid
+                assign terms_label = block.settings.terms_text
+                if terms_label == blank
+                  assign terms_label = 'I agree to the terms and conditions.'
+                endif
+                assign terms_id = section.id | append: '-terms'
+              -%}
+              <div class="ec-cd__terms" {{ block.shopify_attributes }}>
+                {%- render 'ec-checkbox', label: terms_label, required: true, form: checkout_form, error: block.settings.label_terms_required, size: 'sm', id: terms_id -%}
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+          <form action="{{ routes.cart_url }}" method="post" class="ec-cd__checkout-form" id="{{ checkout_form }}">
+            <button type="submit" name="checkout" class="ec-cd__checkout ec-press" data-ec-cpg-checkout>{{ label_checkout }}</button>
+            {%- comment -%} Without JavaScript the quantities are plain number fields; this sends them. {%- endcomment -%}
+            <button type="submit" name="update" class="ec-cpg__update">{{ s.label_update | default: 'Update cart' }}</button>
+          </form>
+          {%- if s.show_express != false and additional_checkout_buttons -%}
+            <div class="ec-cpg__express additional-checkout-buttons">
+              {{ content_for_additional_checkout_buttons }}
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+    </aside>
+  </div>
+  </div>
+
+  {%- if s.sticky_bar != false -%}
+    <div class="ec-cpg__bar" data-ec-cpg-bar hidden inert>
+      <div class="ec-cpg__bar-total">
+        <span class="ec-cpg__bar-label">{{ label_subtotal }}</span>
+        <span class="ec-cd__subtotal-amount" data-ec-num>{{ cart.total_price | money }}</span>
+      </div>
+      <button type="submit" name="checkout" form="{{ checkout_form }}" class="ec-cd__checkout ec-press">{{ label_checkout }}</button>
+    </div>
+  {%- endif -%}
+</ec-cart-page>
+
+{% schema %}
+{
+  "name": "EC Cart page",
+  "tag": "section",
+  "class": "ec-cart-page-section",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Add this to the cart template in place of the theme's own cart sections. It works on its own or alongside EC Cart drawer, which stands down on this page."
+    },
+    {
+      "type": "header",
+      "content": "Labels"
+    },
+    {
+      "type": "text",
+      "id": "label_title",
+      "label": "Title",
+      "default": "Your cart"
+    },
+    {
+      "type": "text",
+      "id": "label_subtotal",
+      "label": "Subtotal",
+      "default": "Subtotal"
+    },
+    {
+      "type": "text",
+      "id": "label_tax",
+      "label": "Note under subtotal",
+      "default": "Taxes and shipping calculated at checkout."
+    },
+    {
+      "type": "text",
+      "id": "label_checkout",
+      "label": "Checkout button",
+      "default": "Check out"
+    },
+    {
+      "type": "text",
+      "id": "label_remove",
+      "label": "Remove",
+      "default": "Remove"
+    },
+    {
+      "type": "text",
+      "id": "label_empty_title",
+      "label": "Empty: heading",
+      "default": "Your cart is empty"
+    },
+    {
+      "type": "text",
+      "id": "label_empty_text",
+      "label": "Empty: text",
+      "default": "Anything you add will wait here."
+    },
+    {
+      "type": "text",
+      "id": "label_empty_link",
+      "label": "Empty: link",
+      "default": "Continue shopping"
+    },
+    {
+      "type": "text",
+      "id": "label_continue",
+      "label": "Link beside the heading",
+      "default": "Continue shopping"
+    },
+    {
+      "type": "text",
+      "id": "label_summary",
+      "label": "Summary heading",
+      "default": "Summary"
+    },
+    {
+      "type": "text",
+      "id": "label_removed",
+      "label": "Item removed (screen readers)",
+      "default": "Removed [title]."
+    },
+    {
+      "type": "header",
+      "content": "Rewards"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add Tier blocks to show a rewards bar at the top of the cart."
+    },
+    {
+      "type": "text",
+      "id": "label_start",
+      "label": "Empty cart",
+      "default": "Spend [amount] to unlock [reward]"
+    },
+    {
+      "type": "text",
+      "id": "label_progress",
+      "label": "On the way",
+      "default": "[amount] away from [reward]"
+    },
+    {
+      "type": "text",
+      "id": "label_done",
+      "label": "Every tier reached",
+      "default": "You’ve unlocked [reward]"
+    },
+    {
+      "type": "text",
+      "id": "label_unlocked",
+      "label": "Tier reached (screen readers)",
+      "default": "Unlocked [reward]"
+    },
+    {
+      "type": "checkbox",
+      "id": "burst",
+      "label": "Small burst when a tier is reached",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "Add-ons"
+    },
+    {
+      "type": "product_list",
+      "id": "upsell_products",
+      "label": "Suggest these products",
+      "limit": 6,
+      "info": "Shown under the cart lines, leaving out what's already in the cart. Needs EC Cart upsell."
+    },
+    {
+      "type": "range",
+      "id": "upsell_limit",
+      "label": "Suggestions at once",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "text",
+      "id": "label_upsell",
+      "label": "Suggestions heading",
+      "default": "You might also like"
+    },
+    {
+      "type": "text",
+      "id": "label_upsell_add",
+      "label": "Suggestion button",
+      "default": "Add"
+    },
+    {
+      "type": "product_list",
+      "id": "gift_products",
+      "label": "Free gifts to choose from",
+      "limit": 4,
+      "info": "Shoppers pick one once the cart reaches the amount below. Needs EC Gift picker, and an automatic discount in Shopify that makes the gift free."
+    },
+    {
+      "type": "number",
+      "id": "gift_threshold",
+      "label": "Gift unlocks at",
+      "default": 100,
+      "info": "Cart value in your store's currency, not counting the gift."
+    },
+    {
+      "type": "product",
+      "id": "gift_wrap_product",
+      "label": "Gift wrap product",
+      "info": "Adds a parcel the shopper can have wrapped. With several variants, each is a choice of paper. Needs EC Gift wrap."
+    },
+    {
+      "type": "text",
+      "id": "label_gift_wrap",
+      "label": "Gift wrap text",
+      "default": "Gift wrap"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_save_for_later",
+      "label": "Let shoppers save lines for later",
+      "default": false,
+      "info": "Adds “Save for later” to each line and a saved list under the cart, kept in the shopper’s browser. Needs EC Save for later."
+    },
+    {
+      "type": "text",
+      "id": "label_save",
+      "label": "Save for later button",
+      "default": "Save for later"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_savings",
+      "label": "Show what the shopper is saving",
+      "default": false,
+      "info": "“You’re saving £12.00” under the subtotal: sale prices plus any discounts. Needs EC Cart savings."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_gift_message",
+      "label": "Let shoppers add a gift message",
+      "default": false,
+      "info": "An envelope that opens to a card the shopper writes on: To, a message and From, saved to the order. Needs EC Gift message."
+    },
+    {
+      "type": "image_picker",
+      "id": "gift_seal",
+      "label": "Gift note seal",
+      "info": "Your own wax seal on the envelope, seen from above on a transparent background (PNG or WebP, at least 132px square). Without one it's a red wax seal with a globe."
+    },
+    {
+      "type": "text",
+      "id": "gift_note",
+      "label": "Line under the gift message",
+      "info": "Such as: We'll leave the prices off the packing slip. Only promise what you do."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_discount",
+      "label": "Discount code field",
+      "default": false,
+      "info": "Codes from Discounts in your admin; the subtotal shows the price after them. Needs EC Discount code."
+    },
+    {
+      "type": "text",
+      "id": "label_discount",
+      "label": "Discount code: heading",
+      "default": "Discount code"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_shipping",
+      "label": "Shipping estimator",
+      "default": false,
+      "info": "Real rates from your shipping settings for a country and postcode. Needs EC Shipping estimate."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_note",
+      "label": "Let shoppers add a note",
+      "default": false,
+      "info": "Saved to the order as the cart note: gift messages, delivery instructions."
+    },
+    {
+      "type": "text",
+      "id": "label_note",
+      "label": "Note: heading",
+      "default": "Add a note"
+    },
+    {
+      "type": "text",
+      "id": "label_note_placeholder",
+      "label": "Note: placeholder",
+      "default": "Gift message or delivery instructions"
+    },
+    {
+      "type": "header",
+      "content": "Checkout"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_express",
+      "label": "Show express checkout buttons",
+      "default": true,
+      "info": "Shop Pay, Apple Pay and the others you've turned on in Payments."
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky_bar",
+      "label": "Keep Check out in reach on phones",
+      "default": true,
+      "info": "A bar with the subtotal and Check out stays at the bottom of the screen until the real button is in view."
+    },
+    {
+      "type": "checkbox",
+      "id": "main_heading",
+      "label": "This is the page's main heading",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "checkbox",
+      "id": "custom_radius",
+      "label": "Custom corner radius",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 8,
+      "visible_if": "{{ section.settings.custom_radius }}"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "delivery_date",
+      "name": "Delivery date",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Lets shoppers choose the day they’d like their order, from a calendar that leaves out the days you can’t do. Saved to the order as “Delivery date”. It records a request; it doesn’t change shipping. Needs EC Delivery date and EC Date picker."
+        },
+        {
+          "type": "checkbox",
+          "id": "delivery_required",
+          "label": "A date must be chosen before checkout",
+          "default": false
+        },
+        {
+          "type": "range",
+          "id": "delivery_lead_days",
+          "label": "Earliest day",
+          "min": 0,
+          "max": 14,
+          "step": 1,
+          "default": 2,
+          "unit": "d",
+          "info": "Days from today."
+        },
+        {
+          "type": "range",
+          "id": "delivery_window_days",
+          "label": "How far ahead",
+          "min": 7,
+          "max": 105,
+          "step": 1,
+          "default": 60,
+          "unit": "d"
+        },
+        {
+          "type": "text",
+          "id": "delivery_closed_days",
+          "label": "Days you don’t deliver",
+          "info": "Such as: Sunday, Saturday"
+        },
+        {
+          "type": "select",
+          "id": "week_start",
+          "label": "Week starts on",
+          "default": "monday",
+          "options": [
+            {
+              "value": "monday",
+              "label": "Monday"
+            },
+            {
+              "value": "sunday",
+              "label": "Sunday"
+            }
+          ]
+        },
+        {
+          "type": "textarea",
+          "id": "delivery_blackout_dates",
+          "label": "Dates you don’t deliver",
+          "info": "One per line, as YYYY-MM-DD."
+        },
+        {
+          "type": "text",
+          "id": "text_delivery",
+          "label": "Note under the date"
+        },
+        {
+          "type": "text",
+          "id": "label_delivery_date",
+          "label": "Label",
+          "default": "Delivery date"
+        }
+      ]
+    },
+    {
+      "type": "donation",
+      "name": "Donation",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Invites a small donation. Create a product whose variants are the amounts (£1, £2, £5); shoppers can add one to their order. Nothing is added for them. Needs EC Donation."
+        },
+        {
+          "type": "product",
+          "id": "donation_product",
+          "label": "Donation product"
+        },
+        {
+          "type": "text",
+          "id": "donation_heading",
+          "label": "Heading",
+          "info": "Leave empty to use the product’s title."
+        },
+        {
+          "type": "text",
+          "id": "donation_text",
+          "label": "Text",
+          "info": "Say who the money goes to."
+        },
+        {
+          "type": "textarea",
+          "id": "donation_effects",
+          "label": "What each amount does",
+          "info": "Optional, one line per amount, such as: 5 | Feeds a dog for a day"
+        }
+      ]
+    },
+    {
+      "type": "terms",
+      "name": "Terms checkbox",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "A tick box above Check out that must be ticked before checkout. It is never ticked for the shopper. Needs EC Checkbox."
+        },
+        {
+          "type": "inline_richtext",
+          "id": "terms_text",
+          "label": "Wording",
+          "default": "I agree to the terms and conditions.",
+          "info": "Link to your terms page."
+        },
+        {
+          "type": "text",
+          "id": "label_terms_required",
+          "label": "Message when it’s missed",
+          "default": "Please agree to the terms to check out."
+        }
+      ]
+    },
+    {
+      "type": "tier",
+      "name": "Tier",
+      "limit": 4,
+      "settings": [
+        {
+          "type": "number",
+          "id": "threshold",
+          "label": "Spend at least",
+          "default": 75,
+          "info": "In your store's currency. List tiers from lowest to highest."
+        },
+        {
+          "type": "text",
+          "id": "reward",
+          "label": "Reward",
+          "default": "free shipping"
+        },
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            {
+              "value": "truck",
+              "label": "Truck"
+            },
+            {
+              "value": "gift",
+              "label": "Gift"
+            },
+            {
+              "value": "tag",
+              "label": "Tag"
+            },
+            {
+              "value": "none",
+              "label": "None (a dot)"
+            }
+          ],
+          "default": "truck",
+          "info": "Shown on the bar until the tier is reached."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "EC Cart page",
+      "settings": {
+        "show_savings": true,
+        "show_discount": true,
+        "show_note": true,
+        "main_heading": false
+      },
+      "blocks": [
+        {
+          "type": "tier"
+        },
+        {
+          "type": "tier",
+          "settings": {
+            "threshold": 150,
+            "reward": "a free tote",
+            "icon": "gift"
+          }
+        }
+      ]
+    }
+  ],
+  "enabled_on": {
+    "templates": [
+      "cart"
+    ]
+  }
+}
+{% endschema %}

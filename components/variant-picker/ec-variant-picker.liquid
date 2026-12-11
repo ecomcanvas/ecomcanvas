@@ -1,0 +1,157 @@
+{% doc %}
+  Renders the ecomcanvas variant picker: swatches for options that have
+  Shopify swatches, pills for everything else. Low stock shows at the end of
+  the last option's label row. Value states (sold out,
+  unavailable) and the selected variant are rendered here, so the picker is
+  correct before JavaScript loads.
+
+  To swap the product image on select, wrap the image in an element with
+  data-ec-media in the same section: <div data-ec-media><img …></div>.
+  To update a price, give the element data-ec-price.
+
+  @param {product} product - The product to pick a variant of
+  @param {object} [options] - Block or section settings (labels, behaviour, size, radius)
+  @param {string} [id] - Unique id for this instance, such as block.id
+
+  @example
+  {% render 'ec-variant-picker', product: closest.product, options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign uid = id | default: product.id | prepend: 'ec-vp-'
+  assign size = options.picker_size | default: options.size | default: 'md'
+  assign threshold = options.low_stock_threshold | default: 5
+
+  assign label_sold_out = options.label_sold_out | default: 'sold out'
+  assign label_unavailable = options.label_unavailable | default: 'unavailable'
+  assign label_low_stock = options.label_low_stock | default: 'Only [count] left'
+
+  assign low_stock_text = ''
+  if variant.available and variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny'
+    if variant.inventory_quantity > 0 and variant.inventory_quantity <= threshold
+      assign low_stock_text = label_low_stock | replace: '[count]', variant.inventory_quantity
+    endif
+  endif
+-%}
+{%- unless product.has_only_default_variant -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-variant-picker.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'ec-variant-picker.js' | asset_url }}" type="module"></script>
+
+  <ec-variant-picker
+    class="ec ec-vp"
+    data-size="{{ size }}"
+    variant-id="{{ variant.id }}"
+    low-stock-threshold="{{ threshold }}"
+    {% if options.update_url != false %}
+      update-url
+    {% endif %}
+    {% if options.swap_image != false %}
+      swap-image
+    {% endif %}
+    data-label-sold-out=", {{ label_sold_out | escape }}"
+    data-label-unavailable=", {{ label_unavailable | escape }}"
+    data-label-low-stock="{{ label_low_stock | escape }}"
+    {% if options.custom_radius %}
+      style="--ec-control-radius-override: {{ options.radius }}px;"
+    {% endif %}
+  >
+    <div class="ec-vp__options">
+      {%- for option in product.options_with_values -%}
+        {%- liquid
+          assign kind = 'pill'
+          for value in option.values
+            if value.swatch.color or value.swatch.image
+              assign kind = 'swatch'
+            endif
+          endfor
+        -%}
+        <fieldset class="ec-vp__option" data-kind="{{ kind }}" data-name="{{ option.name | escape }}">
+          <legend class="ec-vp__legend">
+            <span class="ec-vp__name">{{ option.name }}</span>
+            <span class="ec-vp__chosen" aria-hidden="true"
+              ><span class="ec-vp__chosen-text">{{ option.selected_value }}</span></span
+            >
+            {%- if forloop.last -%}
+              <span class="ec-vp__stock">
+                {%- if low_stock_text != blank -%}
+                  <span class="ec-status" data-tone="warning">{{ low_stock_text }}</span>
+                {%- endif -%}
+              </span>
+            {%- endif -%}
+          </legend>
+          <div class="ec-vp__values">
+            <span class="ec-vp__indicator" aria-hidden="true"></span>
+            {%- for value in option.values -%}
+              {%- liquid
+                assign state = 'available'
+                if value.variant == blank
+                  assign state = 'unavailable'
+                elsif value.variant.available == false
+                  assign state = 'sold-out'
+                endif
+              -%}
+              <label class="ec-vp__value" data-state="{{ state }}">
+                <input
+                  type="radio"
+                  name="{{ uid }}-{{ option.position }}"
+                  value="{{ value.name | escape }}"
+                  {% if value.selected %}
+                    checked
+                  {% endif %}
+                >
+                {%- if kind == 'swatch' -%}
+                  <span
+                    class="ec-vp__swatch"
+                    style="
+                      {%- if value.swatch.color -%}--swatch: {{ value.swatch.color }};{%- endif -%}
+                      {%- if value.swatch.image -%}--swatch-image: url({{ value.swatch.image | image_url: width: 96 }});{%- endif -%}
+                    "
+                  ></span>
+                  <span class="ec-sr-only">{{ value.name }}</span>
+                {%- else -%}
+                  <span class="ec-vp__text">{{ value.name }}</span>
+                {%- endif -%}
+                <span class="ec-vp__status ec-sr-only">
+                  {%- if state == 'sold-out' -%}, {{ label_sold_out }}{%- elsif state == 'unavailable' -%}, {{ label_unavailable }}{%- endif -%}
+                </span>
+              </label>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+      {%- endfor -%}
+    </div>
+
+    <script type="application/json" data-ec-variants>
+      [
+        {%- for v in product.variants -%}
+          {
+            "id": {{ v.id }},
+            "title": {{ v.title | json }},
+            "options": {{ v.options | json }},
+            "available": {{ v.available | json }},
+            "price": {{ v.price }},
+            "price_formatted": {{ v.price | money | json }},
+            "compare_at_price": {{ v.compare_at_price | default: 0 }},
+            "compare_at_formatted": {{ v.compare_at_price | default: 0 | money | json }},
+            "inventory_quantity": {{ v.inventory_quantity | default: 0 }},
+            "inventory_management": {{ v.inventory_management | json }},
+            "inventory_policy": {{ v.inventory_policy | json }},
+            "quantity_rule": {
+              "min": {{ v.quantity_rule.min | default: 1 }},
+              "max": {{ v.quantity_rule.max | json }},
+              "increment": {{ v.quantity_rule.increment | default: 1 }}
+            },
+            "media":
+            {%- if v.featured_media -%}
+              { "id": {{ v.featured_media.id }}, "src": {{ v.featured_media | image_url: width: 1600 | json }}, "alt": {{ v.featured_media.alt | json }} }
+            {%- else -%}
+              null
+            {%- endif -%}
+          }
+          {%- unless forloop.last -%},{%- endunless -%}
+        {%- endfor -%}
+      ]
+    </script>
+  </ec-variant-picker>
+{%- endunless -%}

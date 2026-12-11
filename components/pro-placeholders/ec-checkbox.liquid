@@ -1,0 +1,16 @@
+{%- comment -%}
+  ecomcanvas placeholder: ec-checkbox.liquid is part of "checkbox", which comes with Pro (https://ecomcanvas.com/pricing).
+  Until then a plain version stands in. With a licence, "npx ecomcanvas add checkbox" puts the real file here.
+{%- endcomment -%}
+{%- assign box_id = id | default: name | default: 'ec-checkbox' | handleize -%}
+<label for="{{ box_id }}" style="display: flex; gap: 8px; align-items: flex-start;">
+  <input
+    type="checkbox"
+    id="{{ box_id }}"
+    {% if name != blank %}name="{{ name }}" value="{{ value | default: 'Yes' }}"{% endif %}
+    {% if form != blank %}form="{{ form }}"{% endif %}
+    {% if checked %}checked{% endif %}
+    {% if required %}required{% endif %}
+  >
+  <span>{{ label }}</span>
+</label>

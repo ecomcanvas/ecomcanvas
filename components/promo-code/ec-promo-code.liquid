@@ -1,0 +1,56 @@
+{% doc %}
+  Renders the ecomcanvas promo code: a line saying what a discount code is
+  for, the code in a field that copies it when pressed, and an Apply button
+  that uses Shopify's own discount link so the code is waiting at checkout.
+  The code and what it is worth are yours: create it in Shopify first.
+
+  @param {object} [options] - Block or section settings (code, text, terms, labels)
+  @param {string} [id] - Unique id for this instance, such as block.id
+
+  @example
+  {% render 'ec-promo-code', options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign uid = id | default: 'promo' | prepend: 'ec-prc-'
+  assign code = options.code | strip
+-%}
+{%- if code != blank -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-promo-code.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'ec-promo-code.js' | asset_url }}" type="module"></script>
+
+  <ec-promo-code
+    class="ec ec-prc"
+    data-code="{{ code | escape }}"
+    data-label-copied="{{ options.label_copied | default: 'Copied' | escape }}"
+    data-label-applied="{{ options.label_applied | default: 'Applied. It will come off at checkout.' | escape }}"
+  >
+    <div class="ec-prc__card">
+    <div class="ec-prc__text">
+      {%- if options.text != blank -%}
+        <p class="ec-prc__line" id="{{ uid }}-text">{{ options.text }}</p>
+      {%- endif -%}
+      <p class="ec-prc__terms" data-ec-prc-terms>{{ options.terms }}</p>
+    </div>
+    <div class="ec-prc__row">
+      <button type="button" class="ec-prc__field" data-ec-prc-copy aria-label="{{ options.label_copy_code | default: 'Copy code' | escape }} {{ code | escape }}"{% if options.text != blank %} aria-describedby="{{ uid }}-text"{% endif %}>
+        <span class="ec-prc__value" data-ec-prc-value>{{ code | escape }}</span>
+        <span class="ec-prc__icon" aria-hidden="true">
+          <svg class="ec-prc__copy" viewBox="0 0 16 16" width="16" height="16" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.2A1.7 1.7 0 0 0 9 2.5H4.3a1.8 1.8 0 0 0-1.8 1.8V9a1.7 1.7 0 0 0 .7 1.5"/></svg>
+          <svg class="ec-prc__tick" viewBox="0 0 16 16" width="16" height="16" focusable="false"><path d="M3.6 8.4 6.6 11.4 12.4 4.8" pathLength="1"/></svg>
+        </span>
+      </button>
+      {%- if options.show_apply != false -%}
+        <a class="ec-button ec-press ec-prc__apply" href="{{ routes.root_url }}discount/{{ code | url_encode }}?redirect={{ request.path | url_encode }}" data-ec-prc-apply>
+          <span class="ec-prc__ring" aria-hidden="true"></span>
+          <span class="ec-button__label ec-prc__face" data-face="apply">{{ options.label_apply | default: 'Apply' }}</span>
+          <span class="ec-button__label ec-prc__face" data-face="done" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="M3.6 8.4 6.6 11.4 12.4 4.8" pathLength="1"/></svg>
+            {{- options.label_done | default: 'Applied' -}}
+          </span>
+        </a>
+      {%- endif -%}
+    </div>
+    </div>
+  </ec-promo-code>
+{%- endif -%}

@@ -1,0 +1,64 @@
+{% doc %}
+  Renders a compact ecomcanvas product card: image, title and price, with
+  EC Quick add and EC Wishlist on the image. Used by EC Recommendations and
+  EC Recently viewed; put several in a `<ul class="ec-pc-row">`.
+
+  @param {product} product - The product to show
+  @param {string} [id] - Unique id for this card, such as section.id plus product.id
+  @param {boolean} [quick_add] - Show EC Quick add (default true)
+  @param {boolean} [wishlist] - Show the wishlist heart (default true)
+  @param {boolean} [badges] - Show EC Badges on the image (default true)
+  @param {boolean} [swatches] - Show EC Swatches under the image (default true)
+  @param {boolean} [quick_view] - Show a Quick view button on the image, used by EC Quick view (default true)
+
+  @example
+  {% render 'ec-product-card', product: rec, id: section.id %}
+{% enddoc %}
+{%- capture card_id -%}{{ id | default: 'ec-pc' }}-{{ product.id }}{%- endcapture -%}
+<li class="ec-pc" data-handle="{{ product.handle }}">
+  <div class="ec-pc__media">
+    <a class="ec-pc__link" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+      {%- if product.featured_media -%}
+        <img
+          src="{{ product.featured_media | image_url: width: 600 }}"
+          alt=""
+          width="600"
+          height="750"
+          loading="lazy"
+        >
+      {%- else -%}
+        {{ 'product-1' | placeholder_svg_tag: 'ec-ph' }}
+      {%- endif -%}
+    </a>
+    {%- if badges != false -%}
+      {%- render 'ec-badges', product: product, corner: true -%}
+    {%- endif -%}
+    {%- if wishlist != false -%}
+      {%- render 'ec-wishlist-button', product: product, style: 'icon', corner: true -%}
+    {%- endif -%}
+    {%- if quick_view != false -%}
+      <a class="ec-pc__qv" href="{{ product.url }}" data-ec-quick-view="{{ product.url }}">Quick view<span class="ec-sr-only">: {{ product.title }}</span></a>
+    {%- endif -%}
+    {%- if quick_add != false -%}
+      {%- render 'ec-quick-add', product: product, id: card_id -%}
+    {%- endif -%}
+  </div>
+  {%- if swatches != false -%}
+    <div class="ec-pc__swatches">{%- render 'ec-swatches', product: product -%}</div>
+  {%- endif -%}
+  <a class="ec-pc__link" href="{{ product.url }}">
+    <p class="ec-pc__title">{{ product.title }}</p>
+    <p class="ec-pc__price">
+      {%- if product.compare_at_price > product.price -%}
+        <span class="ec-sr-only">Sale price</span>
+        <span class="ec-pc__now">{{ product.price | money }}</span>
+        <span class="ec-sr-only">Regular price</span>
+        <s class="ec-pc__was">{{ product.compare_at_price | money }}</s>
+      {%- elsif product.price_varies -%}
+        From {{ product.price | money }}
+      {%- else -%}
+        {{ product.price | money }}
+      {%- endif -%}
+    </p>
+  </a>
+</li>

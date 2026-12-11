@@ -1,0 +1,247 @@
+/*
+ * <ec-add-to-cart>
+ * Sizes, spacing and motion all come from ec-tokens.css (see SYSTEM.md).
+ * The button fills its container at a fixed height, so nothing around it
+ * moves. Every state is a "face" stacked in one grid cell; only the active one
+ * is visible at rest, and swap() animates between them.
+ */
+
+ec-add-to-cart {
+  display: block;
+  width: 100%;
+}
+
+.ec-atc__form {
+  margin: 0;
+}
+
+.ec-atc__button {
+  /* Local tokens, swapped per style and state */
+  --_bg: var(--ec-color-accent);
+  --_fg: var(--ec-color-accent-fg);
+  --_border: var(--_bg);
+
+  position: relative;
+  /* Buttons default to the system's ButtonText; keep the theme's text colour */
+  color: inherit;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--ec-control-height);
+  padding: 0 var(--ec-control-padding);
+  margin: 0;
+  border: var(--ec-border-width) solid var(--_border);
+  border-radius: var(--ec-radius-control);
+  background: var(--_bg);
+  font: inherit;
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-control-track);
+  line-height: var(--ec-leading-tight);
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition:
+    scale var(--ec-dur-enter) var(--ec-ease-spring),
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    border-color var(--ec-dur-hover) var(--ec-ease-out),
+    color var(--ec-dur-hover) var(--ec-ease-out);
+}
+
+/* Styles */
+.ec-atc[data-style='secondary'] .ec-atc__button {
+  --_bg: var(--ec-color-fill);
+  --_fg: var(--ec-color-fg);
+}
+.ec-atc[data-style='outline'] .ec-atc__button {
+  --_bg: transparent;
+  --_fg: var(--ec-color-fg);
+  --_border: var(--ec-color-line-strong);
+}
+
+/* Hover only on real pointers, and only when the button can act. */
+@media (hover: hover) and (pointer: fine) {
+  .ec-atc .ec-atc__button:not([aria-disabled='true']):hover {
+    --_bg: var(--ec-color-accent-hover);
+  }
+  .ec-atc[data-style='secondary'] .ec-atc__button:not([aria-disabled='true']):hover {
+    --_bg: var(--ec-color-fill-hover);
+  }
+  .ec-atc[data-style='outline'] .ec-atc__button:not([aria-disabled='true']):hover {
+    --_bg: transparent;
+    --_border: var(--ec-color-fg);
+  }
+}
+
+/* Not buyable: quieter, still focusable (aria-disabled, not disabled). */
+.ec-atc:is([state='sold-out'], [state='unavailable']) .ec-atc__button {
+  --_bg: var(--ec-color-disabled-bg);
+  --_fg: var(--ec-color-disabled-fg);
+  --_border: var(--ec-color-disabled-bg);
+  cursor: not-allowed;
+}
+.ec-atc[state='loading'] .ec-atc__button {
+  cursor: progress;
+}
+
+/* ------------------------------------------------------------ the light
+   On a mouse, a soft light sits under the pointer inside the button, so
+   the surface answers before anything is pressed. It is the label's colour
+   at low strength, so it suits any theme and all three button styles.
+   Opacity and transform only; reduced motion doesn't get it. */
+
+.ec-atc__glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.ec-atc__glow {
+  --_size: 180px;
+  width: var(--_size);
+  height: var(--_size);
+  margin: calc(var(--_size) / -2) 0 0 calc(var(--_size) / -2);
+  background: radial-gradient(circle, color-mix(in oklch, var(--_fg) 14%, transparent) 0%, color-mix(in oklch, var(--_fg) 5%, transparent) 40%, transparent 68%);
+  translate: var(--_gx, 0px) var(--_gy, 0px);
+  transition: opacity var(--ec-dur-panel) var(--ec-ease-out);
+}
+.ec-atc[data-style='outline'] .ec-atc__glow {
+  background: radial-gradient(circle, color-mix(in oklch, var(--_fg) 11%, transparent) 0%, color-mix(in oklch, var(--_fg) 4%, transparent) 40%, transparent 68%);
+}
+.ec-atc[data-lit] .ec-atc__button:not([aria-disabled='true']) .ec-atc__glow {
+  opacity: 1;
+}
+/* ------------------------------------------------------------- faces */
+
+.ec-atc__faces {
+  /* Above the light */
+  position: relative;
+  display: grid;
+  width: 100%;
+  /* Text colour is set here, not on the button: the button's fill and border
+     mix from the theme's text colour (currentColor), which must stay intact. */
+  color: var(--_fg);
+  transition: color var(--ec-dur-hover) var(--ec-ease-out);
+}
+
+.ec-atc__face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ec-control-gap);
+  min-width: 0;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Resting state, also correct before JS upgrades. */
+.ec-atc[state='idle'] [data-face='idle'],
+.ec-atc:not([state]) [data-face='idle'],
+.ec-atc[state='loading'] [data-face='loading'],
+.ec-atc[state='success'] [data-face='success'],
+.ec-atc[state='error'] [data-face='error'],
+.ec-atc[state='sold-out'] [data-face='sold-out'],
+.ec-atc[state='unavailable'] [data-face='unavailable'] {
+  visibility: visible;
+  opacity: 1;
+}
+
+.ec-atc__label,
+.ec-atc__price {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ec-atc__sep {
+  opacity: 0.45;
+}
+.ec-atc__price {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+
+/* All icons share one size per control size. */
+.ec-atc__icon,
+.ec-atc__check,
+.ec-atc__spinner {
+  width: var(--ec-control-icon);
+  height: var(--ec-control-icon);
+  flex: none;
+}
+
+/* --------------------------------------------------------- spinner */
+
+.ec-atc__spinner {
+  animation: ec-atc-spin var(--ec-dur-spin) linear infinite;
+}
+.ec-atc__spinner circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+.ec-atc__spinner .ec-atc__spinner-track {
+  opacity: 0.22;
+}
+@keyframes ec-atc-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* ----------------------------------------------------------- check */
+
+.ec-atc__check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+/* -------------------------------------------------- reduced motion */
+
+/* The spinner's text is read aloud but not shown, except under reduced
+   motion, where the spinner is replaced by the word itself. */
+.ec-atc__loading-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-atc__spinner {
+    display: none;
+  }
+  .ec-atc__loading-text {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+[data-ec-reduced-motion] .ec-atc__spinner {
+  display: none;
+}
+[data-ec-reduced-motion] .ec-atc__loading-text {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
+@media (forced-colors: active) {
+  .ec-atc__button {
+    border-color: ButtonText;
+  }
+}

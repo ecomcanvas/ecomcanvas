@@ -1,0 +1,124 @@
+{% doc %}
+  Renders the ecomcanvas quantity stepper. Before JavaScript loads it is a
+  plain number input; once upgraded the number rolls, − and + repeat while
+  held, and limits push back with a short note.
+
+  Limits come from the variant: its quantity rule (min, max, increment), or
+  its stock when inventory is tracked and overselling is off, whichever is lower.
+
+  @param {product} [product] - Product whose variant sets the limits
+  @param {variant} [variant] - Variant that sets the limits; defaults to the selected or first available
+  @param {object} [options] - Block or section settings (labels, size, radius)
+  @param {string} [id] - Unique id for this instance, such as block.id
+  @param {number} [value] - Starting quantity; defaults to the variant's minimum
+  @param {number} [min] - Lowest quantity allowed; defaults to the variant's minimum. Pass 0 for lists where a row can be left out
+  @param {string} [name] - Input name; defaults to "quantity"
+  @param {string} [form] - id of a form elsewhere on the page to submit with
+  @param {string} [size] - sm, md or lg; overrides options.size
+  @param {string} [label] - Accessible name for the number, e.g. "Quantity, Linen Overshirt"
+
+  @example
+  {% render 'ec-quantity-stepper', product: closest.product, options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign variant = variant | default: product.selected_or_first_available_variant
+  assign uid = id | default: 'qty' | prepend: 'ec-qty-'
+  assign input_name = name | default: 'quantity'
+  assign size = size | default: options.size | default: 'lg'
+
+  assign min = min | default: variant.quantity_rule.min | default: 1
+  assign step = variant.quantity_rule.increment | default: 1
+  assign max = variant.quantity_rule.max
+  assign max_reason = 'rule'
+  if variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny' and variant.inventory_quantity > 0
+    if max == blank
+      assign max = variant.inventory_quantity
+      assign max_reason = 'stock'
+    elsif variant.inventory_quantity < max
+      assign max = variant.inventory_quantity
+      assign max_reason = 'stock'
+    endif
+  endif
+  assign start = value | default: min
+
+  assign label_quantity = label | default: options.label_quantity | default: 'Quantity'
+  assign label_decrease = options.label_decrease | default: 'Decrease quantity'
+  assign label_increase = options.label_increase | default: 'Increase quantity'
+  assign label_max_stock = options.label_max_stock | default: 'Only [count] left'
+  assign label_max_rule = options.label_max_rule | default: 'Max [count] per order'
+
+  assign at_min = false
+  if start <= min
+    assign at_min = true
+  endif
+  assign at_max = false
+  if max != blank and start >= max
+    assign at_max = true
+  endif
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-quantity-stepper.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-quantity-stepper.js' | asset_url }}" type="module"></script>
+
+<ec-quantity-stepper
+  class="ec ec-qty"
+  data-size="{{ size }}"
+  min="{{ min }}"
+  step="{{ step }}"
+  {% if max != blank %}
+    max="{{ max }}" data-max-reason="{{ max_reason }}"
+  {% endif %}
+  data-label-max-stock="{{ label_max_stock | escape }}"
+  data-label-max-rule="{{ label_max_rule | escape }}"
+  {% if options.custom_radius %}
+    style="--ec-control-radius-override: {{ options.radius }}px;"
+  {% endif %}
+>
+  <div class="ec-qty__control">
+    <button
+      type="button"
+      class="ec-qty__btn ec-press"
+      data-step="-1"
+      aria-label="{{ label_decrease | escape }}"
+      aria-controls="{{ uid }}-input"
+      aria-disabled="{{ at_min }}"
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10h10" /></svg>
+    </button>
+    <div class="ec-qty__field">
+      <input
+        class="ec-qty__input"
+        type="number"
+        id="{{ uid }}-input"
+        name="{{ input_name }}"
+        value="{{ start }}"
+        min="{{ min }}"
+        step="{{ step }}"
+        {% if max != blank %}
+          max="{{ max }}"
+        {% endif %}
+        {% if form != blank %}
+          form="{{ form }}"
+        {% endif %}
+        inputmode="numeric"
+        autocomplete="off"
+        aria-label="{{ label_quantity | escape }}"
+        aria-describedby="{{ uid }}-note"
+      >
+      <span class="ec-qty__display" aria-hidden="true" data-ec-num>{{ start }}</span>
+    </div>
+    <button
+      type="button"
+      class="ec-qty__btn ec-press"
+      data-step="1"
+      aria-label="{{ label_increase | escape }}"
+      aria-controls="{{ uid }}-input"
+      aria-disabled="{{ at_max }}"
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10h10M10 5v10" /></svg>
+    </button>
+  </div>
+  <div class="ec-note" id="{{ uid }}-note">
+    <div class="ec-note__inner"><p class="ec-note__text"></p></div>
+  </div>
+</ec-quantity-stepper>

@@ -1,0 +1,30 @@
+{%- render 'ec-core' -%}
+{{ 'ec-quick-view.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-quick-view.js' | asset_url }}" type="module"></script>
+
+<ec-quick-view class="ec ec-qv" data-label-loading="{{ section.settings.label_loading | default: 'Loading' | escape }}">
+  <dialog class="ec-qv__dialog" aria-label="{{ section.settings.label_title | default: 'Quick view' | escape }}">
+    <div class="ec-qv__scrim" data-ec-qv-close aria-hidden="true"></div>
+    <div class="ec-qv__panel">
+      <button type="button" class="ec-qv__close ec-press" data-ec-qv-close aria-label="{{ section.settings.label_close | default: 'Close' | escape }}">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+      <div class="ec-qv__content" data-ec-qv-content></div>
+    </div>
+  </dialog>
+</ec-quick-view>
+
+{% schema %}
+{
+  "name": "EC Quick view",
+  "tag": "section",
+  "class": "ec-quick-view-section",
+  "enabled_on": { "groups": ["header", "footer"] },
+  "settings": [
+    { "type": "paragraph", "content": "Opens a product in a window from any link or button with data-ec-quick-view (EC Product cards have one). Also install sections/ec-quick-view-content.liquid." },
+    { "type": "text", "id": "label_title", "label": "Window name (screen readers)", "default": "Quick view" },
+    { "type": "text", "id": "label_close", "label": "Close (screen readers)", "default": "Close" }
+  ],
+  "presets": [{ "name": "EC Quick view" }]
+}
+{% endschema %}

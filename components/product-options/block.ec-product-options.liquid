@@ -1,0 +1,51 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- render 'ec-product-options', product: ec_closest_product, options: block.settings, id: block.id -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Product options",
+  "settings": [
+    { "type": "paragraph", "content": "Extra fields on a product: engraving with a live preview on the photo, a gift note, a finish, a date. What the shopper enters is saved on the cart line and shows on the order. Fields can't change the price; for a paid extra use EC Bundle's Add-ons style. For different fields per product, add a multi-line text metafield called custom.options in the format below. Place above EC Add to cart." },
+    { "type": "textarea", "id": "fields", "label": "Fields", "info": "One per line: Label | type | detail | required. Types: text, textarea, select, choice, checkbox, date, engraving (text with a live preview on the photo, set below). Detail is the character limit for text, or the choices separated by commas. Example: Engraving | engraving | 12 | required" },
+    { "type": "header", "content": "Engraving preview", "info": "For an engraving field: the words laid over the product photo as they're typed. A guide, not a proof." },
+    { "type": "text", "id": "styles", "label": "Lettering styles", "default": "serif, sans, script", "info": "Any of serif, sans, script, separated by commas. One style hides the choice." },
+    { "type": "checkbox", "id": "uppercase", "label": "Capitals only", "default": false },
+    { "type": "text", "id": "help", "label": "Help text", "default": "Up to [count] characters. Check your spelling: engraved items can’t be returned." },
+    { "type": "image_picker", "id": "image", "label": "Image", "info": "Leave empty to use the product's image. A straight-on photo of the surface works best." },
+    { "type": "range", "id": "position_x", "label": "Text position, across", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 50 },
+    { "type": "range", "id": "position_y", "label": "Text position, down", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 50 },
+    { "type": "range", "id": "text_size", "label": "Text size", "min": 2, "max": 20, "step": 1, "default": 7, "info": "As a share of the image's width." },
+    { "type": "range", "id": "rotation", "label": "Rotation", "min": -45, "max": 45, "step": 1, "unit": "deg", "default": 0 },
+    { "type": "color", "id": "text_color", "label": "Text colour", "info": "Leave empty for a soft dark, like an engraving or stitch." },
+    { "type": "text", "id": "placeholder", "label": "Before anything is typed", "default": "Your text" },
+    { "type": "header", "content": "Labels" },
+    { "type": "text", "id": "label_optional", "label": "Optional", "default": "optional" },
+    { "type": "text", "id": "label_select", "label": "Select placeholder", "default": "Choose" },
+    { "type": "text", "id": "label_left", "label": "Characters left", "default": "[count] left" },
+    { "type": "text", "id": "label_required", "label": "Empty required field", "default": "Fill in [field]" },
+    { "type": "text", "id": "label_choose", "label": "Nothing chosen", "default": "Choose [field]" },
+    { "type": "text", "id": "label_tick", "label": "Box not ticked", "default": "Tick “[field]”" },
+    { "type": "text", "id": "label_missing", "label": "Under the button", "default": "Still needed: [fields]", "info": "Names every empty required field." },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [
+    {
+      "name": "EC Product options",
+      "settings": {
+        "fields": "Embroidery | engraving | 10\nThread colour | choice | Natural, Navy, Rust | required\nGift note | textarea | 120",
+        "help": "Up to [count] characters. Personalised items can’t be returned.",
+        "position_x": 51,
+        "position_y": 72,
+        "text_size": 2,
+        "placeholder": "Your name"
+      }
+    }
+  ]
+}
+{% endschema %}

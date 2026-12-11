@@ -1,0 +1,31 @@
+{%- comment -%}
+  Fetched by <ec-quick-view>: /products/{handle}?section_id=ec-quick-view-content.
+  The library's own product components, in one scope, so they follow each other.
+{%- endcomment -%}
+{%- if product -%}
+  <div class="ec-qv__product" data-ec-scope>
+    <div class="ec-qv__media">
+      {%- render 'ec-product-gallery', product: product -%}
+    </div>
+    <div class="ec-qv__main">
+      <div class="ec-qv__head">
+        <h2 class="ec-qv__title" id="ec-qv-title">{{ product.title }}</h2>
+        {%- render 'ec-rating', product: product, size: 'sm' -%}
+        {%- render 'ec-price', product: product, id: 'qv' -%}
+      </div>
+      {%- render 'ec-variant-picker', product: product, id: 'qv' -%}
+      <div class="ec-qv__row">
+        {%- render 'ec-quantity-stepper', product: product, id: 'qv' -%}
+        {%- render 'ec-add-to-cart', product: product, id: 'qv' -%}
+      </div>
+      <a class="ec-qv__more" href="{{ product.url }}">View full details</a>
+    </div>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "EC Quick view (fetched)",
+  "tag": "div"
+}
+{% endschema %}

@@ -1,0 +1,460 @@
+/*
+ * <ec-collection-grid>
+ * EC Product cards in a grid (data-layout="grid": 4/3/2 columns by width),
+ * then progress ("Showing 12 of 48" and a thin bar) and Load more, centred.
+ * Tokens from ec-tokens.css.
+ */
+
+ec-collection-grid {
+  display: block;
+  container-type: inline-size;
+}
+
+.ec-cg__more {
+  display: grid;
+  justify-items: center;
+  gap: var(--ec-space-3);
+  margin-top: var(--ec-space-6);
+}
+.ec-cg__progress {
+  margin: 0;
+  font-size: var(--ec-font-note);
+  color: var(--ec-color-muted);
+}
+.ec-cg__bar {
+  width: 160px;
+  height: 2px;
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-line);
+  overflow: hidden;
+}
+.ec-cg__fill {
+  display: block;
+  height: 100%;
+  background: var(--ec-color-fg);
+  transform-origin: calc(50% - 50% * var(--ec-dir, 1)) center;
+  transform: scaleX(var(--_ratio, 0));
+  transition: transform var(--ec-dur-enter) var(--ec-ease-out);
+}
+.ec-cg .ec-cg__load {
+  width: auto;
+  min-width: 200px;
+  margin-top: var(--ec-space-1);
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------- layout */
+
+/* Wide: filters in a sidebar. Narrow: a Filter button opens them in a sheet. */
+.ec-cg__layout[data-filters] {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--ec-space-6);
+  align-items: start;
+}
+.ec-cg__main {
+  min-width: 0;
+  container-type: inline-size;
+}
+.ec-cg__aside {
+  position: sticky;
+  top: var(--ec-space-4);
+}
+.ec-cg__filter-open,
+.ec-cg__sheet-foot {
+  display: none;
+}
+@container (max-width: 760px) {
+  .ec-cg__layout[data-filters] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ec-cg__aside {
+    display: none;
+  }
+  .ec .ec-cg__filter-open {
+    display: inline-grid;
+  }
+}
+
+/* While results are on their way, the old ones step back. */
+.ec-cg__results {
+  transition: opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+ec-collection-grid[data-loading] .ec-cg__results {
+  opacity: 0.45;
+}
+
+/* ------------------------------------------------------------ toolbar */
+
+.ec-cg__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  margin-bottom: var(--ec-space-4);
+}
+.ec-cg__count {
+  flex: 1 0 auto;
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--ec-font-label);
+  color: var(--ec-color-muted);
+  outline: none;
+}
+.ec .ec-cg__filter-open {
+  width: auto;
+  min-height: 36px;
+  padding: 0 var(--ec-space-3);
+  font-size: var(--ec-font-label);
+}
+.ec-cg__filter-open .ec-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+}
+.ec-cg__filter-count,
+.ec-cg__facet-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--ec-count-size);
+  height: var(--ec-count-size);
+  padding: 0 var(--ec-gap-inline);
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-accent);
+  font-size: var(--ec-font-micro);
+  font-weight: var(--ec-weight-medium);
+  line-height: 1;
+}
+/* Accent colours aren't derived from currentColor, so setting color here is safe */
+.ec-cg__filter-count,
+.ec-cg__facet-count {
+  color: var(--ec-color-accent-fg);
+}
+.ec-cg__filter-count[hidden],
+.ec-cg__facet-count[hidden] {
+  display: none;
+}
+
+/* On a phone the sort shrinks (its text truncates) before anything wraps. */
+.ec-cg__sort {
+  display: flex;
+  min-width: 0;
+}
+.ec-cg__sort-select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  min-height: 36px;
+  padding-block: 0;
+  padding-inline: var(--ec-space-3) 28px;
+  border: var(--ec-border-width) solid var(--ec-color-line-strong);
+  border-radius: var(--ec-radius-control);
+  background: var(--ec-color-bg) no-repeat right 10px center / 10px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23777' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  font: inherit;
+  font-size: var(--ec-font-label);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-cg__sort-select:dir(rtl) {
+  background-position: left 10px center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cg__sort-select:hover {
+    border-color: var(--ec-color-fg);
+  }
+}
+@media (pointer: coarse) {
+  .ec-cg__sort-select {
+    font-size: 16px;
+  }
+}
+
+/* -------------------------------------------------------------- chips */
+
+.ec-cg__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ec-space-2);
+  margin: calc(-1 * var(--ec-space-1)) 0 var(--ec-space-4);
+  padding: 0;
+  list-style: none;
+}
+.ec-cg__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-gap-inline);
+  min-height: 28px;
+  padding-block: 0;
+  padding-inline: var(--ec-space-3) var(--ec-space-2);
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-fill);
+  font-size: var(--ec-font-note);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-cg__chip-x {
+  --_ec-cg-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 2l6 6M8 2L2 8' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  -webkit-mask: var(--_ec-cg-x) center / contain no-repeat;
+  mask: var(--_ec-cg-x) center / contain no-repeat;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cg__chip:hover {
+    background: var(--ec-color-fill-hover);
+  }
+}
+.ec-cg__clear {
+  font-size: var(--ec-font-note);
+  color: inherit;
+  text-underline-offset: var(--ec-underline-offset);
+  text-decoration-thickness: 1px;
+}
+
+/* ------------------------------------------------------------- facets */
+
+.ec-cg__facets {
+  margin: 0;
+}
+.ec-cg__facet {
+  border-bottom: var(--ec-border-width) solid var(--ec-color-line);
+}
+.ec-cg__facet:first-child {
+  border-top: var(--ec-border-width) solid var(--ec-color-line);
+}
+.ec-cg__facet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  min-height: 44px;
+  font-size: var(--ec-font-label);
+  font-weight: var(--ec-weight-medium);
+  list-style: none;
+  cursor: pointer;
+}
+.ec-cg__facet-head::-webkit-details-marker {
+  display: none;
+}
+.ec-cg__facet-head > :first-child {
+  flex: 1;
+}
+.ec-cg__chev {
+  width: 10px;
+  height: 10px;
+  border-inline-end: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--ec-dur-enter) var(--ec-ease-out);
+}
+.ec-cg__facet[open] .ec-cg__chev {
+  rotate: -135deg;
+  translate: 0 2px;
+}
+
+.ec-cg__values {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 var(--ec-space-3);
+  list-style: none;
+}
+.ec-cg__value {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--ec-space-2);
+}
+.ec-cg__value label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ec-space-2);
+  min-height: 32px;
+  align-items: center;
+  font-size: var(--ec-font-label);
+  cursor: pointer;
+}
+.ec-cg__value-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+}
+/* Shopify filter swatches: the same dot as EC Swatches, 16px */
+.ec-cg__swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--ec-radius-pill);
+  background: var(--_swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 14%, transparent);
+}
+.ec-cg__check:disabled + .ec-tick + label .ec-cg__swatch {
+  opacity: 0.4;
+}
+.ec-cg__value-count {
+  font-size: var(--ec-font-note);
+  color: var(--ec-color-muted);
+}
+.ec-cg__check:disabled + .ec-tick + label {
+  color: var(--ec-color-disabled-fg);
+  cursor: default;
+}
+
+/* Price: EC Range slider, its numbers above the rail */
+.ec-cg__price {
+  padding: 0 0 var(--ec-space-3);
+}
+
+/* --------------------------------------------------------------- empty */
+
+.ec-cg__empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-6) 0;
+  text-align: center;
+}
+.ec-cg__empty-title {
+  margin: 0;
+  font-size: var(--ec-font-label);
+  color: var(--ec-color-muted);
+}
+.ec-cg__empty .ec-button {
+  width: auto;
+}
+
+/* --------------------------------------------------------- phone sheet */
+
+.ec-cg__sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.ec-cg__sheet::backdrop {
+  background: transparent;
+}
+.ec-cg__sheet[open] {
+  display: grid;
+  align-items: end;
+}
+.ec-cg__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ec-scrim);
+}
+.ec-cg__sheet-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 88%;
+  border-radius: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 8) calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 8) 0 0;
+  background: var(--ec-color-bg);
+}
+.ec-cg__sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ec-space-4) var(--ec-space-5);
+  border-bottom: var(--ec-border-width) solid var(--ec-color-line);
+}
+.ec-cg__sheet-title {
+  margin: 0;
+  font-size: var(--ec-font-title);
+  font-weight: var(--ec-weight-medium);
+}
+.ec-cg__sheet-close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ec-icon-button);
+  height: var(--ec-icon-button);
+  margin-block: -4px;
+  margin-inline: 0 -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ec-cg__sheet-close::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.ec-cg__sheet-close svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+}
+.ec-cg__sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ec-cg__sheet-body .ec-cg__facets {
+  padding: 0 var(--ec-space-5);
+}
+.ec-cg__sheet-body .ec-cg__facet:first-child {
+  border-top: 0;
+}
+.ec-cg__sheet-body .ec-cg__sheet-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-4);
+  padding: var(--ec-space-3) var(--ec-space-5) max(var(--ec-space-3), env(safe-area-inset-bottom));
+  border-top: var(--ec-border-width) solid var(--ec-color-line);
+  background: var(--ec-color-bg);
+}
+.ec .ec-cg__sheet-done {
+  width: auto;
+  flex: 1;
+  max-width: 240px;
+}
+
+/* -------------------------------------------------------------- touch */
+/* Touch screens: 44px targets. Filter and sort grow to 44px together so the
+   toolbar stays one height; chips get a taller hit area; filter rows grow. */
+@media (pointer: coarse) {
+  .ec .ec-cg__filter-open,
+  .ec-cg__sort-select {
+    min-height: 44px;
+  }
+  .ec-cg__chip {
+    position: relative;
+    min-height: 36px;
+  }
+  /* Rows of chips are 8px apart, so the 44px areas meet without overlapping */
+  .ec-cg__chip::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  .ec-cg__value label {
+    min-height: 44px;
+  }
+}
+
+/* Filter ticks are the library's shared tick box (.ec-tick); the row's
+   label lights it up too */
+@media (hover: hover) and (pointer: fine) {
+  .ec-cg__value:has(label:hover) .ec-cg__check:not(:checked, :disabled) + .ec-tick {
+    box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-fg);
+  }
+}

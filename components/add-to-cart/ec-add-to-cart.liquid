@@ -1,0 +1,136 @@
+{% doc %}
+  Renders the ecomcanvas add-to-cart button. Before JavaScript loads it is a
+  plain product form that posts to the cart; once upgraded it adds over Ajax
+  and morphs between idle, loading, success and error.
+
+  @param {product} product - The product to add
+  @param {object} [options] - Block or section settings (labels, style, after_add, colour overrides)
+  @param {string} [id] - Unique id for this instance, such as block.id
+  @param {variant} [variant] - Starting variant; defaults to the selected or first available variant
+  @param {string} [size] - sm, md or lg; overrides options.size
+
+  @example
+  {% render 'ec-add-to-cart', product: closest.product, options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign variant = variant | default: product.selected_or_first_available_variant
+  assign uid = id | default: product.id | prepend: 'ec-atc-'
+
+  assign label_add = options.label_add | default: 'Add to cart'
+  assign label_adding = options.label_adding | default: 'Adding'
+  assign label_added = options.label_added | default: 'Added'
+  assign label_error = options.label_error | default: 'Try again'
+  assign label_sold_out = options.label_sold_out | default: 'Sold out'
+  assign label_unavailable = options.label_unavailable | default: 'Unavailable'
+  assign after_add = options.after_add | default: 'drawer'
+  assign button_style = options.button_style | default: 'primary'
+  assign size = size | default: options.size | default: 'lg'
+  assign success_hold = options.success_hold | default: 1400
+
+  assign state = 'idle'
+  if variant == blank
+    assign state = 'unavailable'
+  elsif variant.available == false
+    assign state = 'sold-out'
+  endif
+
+  capture overrides
+    if options.color_accent != blank
+      echo '--ec-accent-override: ' | append: options.color_accent | append: ';'
+    endif
+    if options.color_accent_text != blank
+      echo '--ec-accent-fg-override: ' | append: options.color_accent_text | append: ';'
+    endif
+    if options.custom_radius
+      echo '--ec-control-radius-override: ' | append: options.radius | append: 'px;'
+    endif
+  endcapture
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-add-to-cart.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-add-to-cart.js' | asset_url }}" type="module"></script>
+
+<ec-add-to-cart
+  class="ec ec-atc"
+  state="{{ state }}"
+  data-style="{{ button_style }}"
+  data-size="{{ size }}"
+  {% if variant != blank %}
+    variant-id="{{ variant.id }}" data-exists data-available="{{ variant.available }}"
+  {% endif %}
+  data-product-title="{{ product.title | escape }}"
+  {% if options.label_subscribe != blank %}
+    data-label-add="{{ label_add | escape }}" data-label-subscribe="{{ options.label_subscribe | escape }}"
+  {% endif %}
+  after-add="{{ after_add }}"
+  success-hold="{{ success_hold }}"
+  {% if overrides != blank %}
+    style="{{ overrides | strip }}"
+  {% endif %}
+>
+  <form
+    method="post"
+    action="{{ routes.cart_add_url }}"
+    accept-charset="UTF-8"
+    enctype="multipart/form-data"
+    class="ec-atc__form"
+    id="{{ uid }}-form"
+    novalidate
+  >
+    <input type="hidden" name="form_type" value="product">
+    <input type="hidden" name="id" value="{{ variant.id }}">
+    <button
+      type="submit"
+      class="ec-atc__button ec-press"
+      aria-describedby="{{ uid }}-message"
+      {% if state != 'idle' %}
+        aria-disabled="true"
+      {% endif %}
+    >
+      <span class="ec-atc__glow" aria-hidden="true"></span>
+      <span class="ec-atc__faces">
+        <span class="ec-atc__face" data-face="idle" {% if state != 'idle' %}aria-hidden="true"{% endif %}>
+          <span class="ec-atc__label">{{ label_add }}</span>
+          {%- if options.show_price != false and variant != blank -%}
+            <span class="ec-atc__sep" aria-hidden="true">·</span>
+            <span class="ec-atc__price" data-ec-num>{{ variant.price | money }}</span>
+          {%- endif -%}
+        </span>
+
+        <span class="ec-atc__face" data-face="loading" aria-hidden="true">
+          <svg class="ec-atc__spinner" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle class="ec-atc__spinner-track" cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="9" stroke-dasharray="16 100" />
+          </svg>
+          <span class="ec-atc__loading-text">{{ label_adding }}</span>
+        </span>
+
+        <span class="ec-atc__face" data-face="success" aria-hidden="true">
+          <svg class="ec-atc__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+          </svg>
+          <span>{{ label_added }}</span>
+        </span>
+
+        <span class="ec-atc__face" data-face="error" aria-hidden="true">
+          <svg class="ec-atc__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>{{ label_error }}</span>
+        </span>
+
+        <span class="ec-atc__face" data-face="sold-out" {% if state != 'sold-out' %}aria-hidden="true"{% endif %}>
+          {{ label_sold_out }}
+        </span>
+
+        <span class="ec-atc__face" data-face="unavailable" {% if state != 'unavailable' %}aria-hidden="true"{% endif %}>
+          {{ label_unavailable }}
+        </span>
+      </span>
+    </button>
+
+    <div class="ec-note" data-align="center" id="{{ uid }}-message">
+      <div class="ec-note__inner"><p class="ec-note__text"></p></div>
+    </div>
+  </form>
+</ec-add-to-cart>

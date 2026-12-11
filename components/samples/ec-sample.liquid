@@ -1,0 +1,60 @@
+{% doc %}
+  Sample content for the theme editor, from the gallery's demo shop: a photo,
+  a name or a price. Sections show it while the merchant hasn't chosen their
+  own products, collections or pictures, so a new section looks finished
+  instead of empty. Prices use the shop's own currency.
+
+  Only used when request.design_mode is true; shoppers never see it.
+
+  @param {string} kind - 'product', 'coffee' (a second product set, for food and drink), 'collection', 'photo' or 'face' (a plain gradient, for avatars)
+  @param {number} [index] - Which one, from 1; wraps round
+  @param {string} [field] - 'image' (an img, the default), 'src', 'title', 'price', 'cents' or 'excerpt' (photos)
+  @param {string} [class] - Class for the img
+
+  @example
+  {% render 'ec-sample', kind: 'product', index: 2, field: 'title' %}
+{% enddoc %}
+{%- liquid
+  assign extension = '.jpg'
+  # Each file's own size, so the browser keeps its space before it loads
+  assign sizes = '800x1000' | split: '|'
+  case kind
+    when 'collection'
+      assign titles = 'Hoodies|Outerwear|Hats|Bags|Socks' | split: '|'
+      assign files = 'hoodie-forest|vest-olive|cap-chocolate|tote-natural|socks-crew-olive' | split: '|'
+      assign prices = '6800|9500|3200|2800|1400' | split: '|'
+    when 'coffee'
+      assign titles = 'House coffee|Ethiopia coffee|Colombia coffee|Decaf coffee' | split: '|'
+      assign files = 'coffee-bag|coffee-bag-green|coffee-bag-lilac|coffee-bag-blue' | split: '|'
+      assign prices = '1600|1700|1600|1500' | split: '|'
+    when 'face'
+      # Plain gradient circles for faces: avatars, portraits, reviewers
+      assign titles = '1|2|3|4|5|6|7|8' | split: '|'
+      assign files = 'face-1|face-2|face-3|face-4|face-5|face-6|face-7|face-8' | split: '|'
+      assign prices = '0|0|0|0|0|0|0|0' | split: '|'
+      assign extension = '.svg'
+      assign sizes = '96x96' | split: '|'
+    when 'photo'
+      assign titles = 'A week on the fells|How to care for a cap|The hoodie we wear every day|Field notes from the Lakes|Why we mend, not replace' | split: '|'
+      assign files = 'photo-walk|photo-cap|photo-hoodie|photo-walk-mono|photo-walk-close' | split: '|'
+      assign prices = '6800|6800|8500|9500|3200' | split: '|'
+      assign sizes = '1000x655|666x1000|1000x666|1000x655|1000x666' | split: '|'
+      assign excerpts = 'Five days, forty miles and one hoodie each. What held up, and what we’d pack differently.|Brushed cotton keeps its shape if you treat it right. A two-minute routine for after a wet walk.|Heavyweight fleece, a boxy cut and a print that softens with every wash. Here’s why it took us two years.|Notes, sketches and a few photos from a week of testing the new range in the rain.|Everything we make can be repaired, by us, for as long as you own it. How the repairs bench works.' | split: '|'
+    else
+      assign titles = 'Globe Runner Hoodie|Globe Runner Cap|Canvas Tote|Utility Vest|Climbing Trousers|Wolf Sweatshirt|Ringer Tee|Crew Socks' | split: '|'
+      assign files = 'hoodie-black|cap-forest|tote-natural|vest-olive|trousers-olive|sweatshirt-washed-black|tee-ringer-bone|socks-crew-olive' | split: '|'
+      assign prices = '6800|3200|2800|9500|8500|5800|3500|1400' | split: '|'
+  endcase
+  assign at = index | default: 1 | minus: 1 | modulo: titles.size
+  assign cents = prices[at] | plus: 0
+  assign file = files[at] | prepend: 'ec-sample-' | append: extension
+  assign size = sizes[at] | default: sizes[0] | split: 'x'
+-%}
+{%- case field -%}
+  {%- when 'title' -%}{{ titles[at] }}
+  {%- when 'excerpt' -%}{{ excerpts[at] }}
+  {%- when 'price' -%}{{ cents | money }}
+  {%- when 'cents' -%}{{ cents }}
+  {%- when 'src' -%}{{ file | asset_url }}
+  {%- else -%}<img class="{{ class }}" src="{{ file | asset_url }}" alt="" width="{{ size[0] }}" height="{{ size[1] }}" loading="lazy">
+{%- endcase -%}

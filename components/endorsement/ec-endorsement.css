@@ -1,0 +1,177 @@
+/*
+ * <ec-endorsement>
+ * A tinted (or hairline) banner. Title between two laurels, proof text,
+ * overlapping faces and a link that makes the whole banner clickable.
+ * Tilt and lift come from custom properties ec-endorsement.js sets; at rest
+ * they're unset and the banner is flat. Transforms and opacity only.
+ * Tokens from ec-tokens.css.
+ */
+
+ec-endorsement {
+  display: block;
+  perspective: 700px;
+}
+
+.ec-endorse__card {
+  --ec-lift: 0;
+  position: relative;
+  display: grid;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-4) var(--ec-space-5) var(--ec-space-5);
+  border-radius: var(--ec-radius-card);
+  transform: rotateX(var(--ec-tilt-x, 0deg)) rotateY(var(--ec-tilt-y, 0deg)) scale(calc(1 + var(--ec-lift) * 0.015));
+  transform-style: preserve-3d;
+}
+ec-endorsement[data-tone='plain'] .ec-endorse__card {
+  background: var(--ec-color-bg);
+  box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-line);
+}
+
+/* Layers lift off the surface while the pointer is over it */
+.ec-endorse__title {
+  translate: 0 0 calc(var(--ec-lift) * 28px);
+}
+.ec-endorse__text {
+  translate: 0 0 calc(var(--ec-lift) * 10px);
+}
+.ec-endorse__foot {
+  translate: 0 0 calc(var(--ec-lift) * 18px);
+}
+
+/* Light where the pointer is; follows the card's own rounded shape */
+.ec-endorse__light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--ec-light-x, 50%) var(--ec-light-y, 50%),
+    rgb(255 255 255 / 0.22),
+    rgb(255 255 255 / 0) 55%
+  );
+  opacity: var(--ec-lift);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------- title */
+
+.ec-endorse__title {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  margin: 0;
+  font-size: var(--ec-font-title);
+  font-weight: var(--ec-weight-medium);
+  line-height: var(--ec-leading-tight);
+  letter-spacing: var(--ec-track-title);
+}
+.ec-endorse__laurel {
+  flex: none;
+  width: 11px;
+  height: 22px;
+  fill: currentColor;
+  opacity: 0.8;
+}
+.ec-endorse__stem {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+.ec-endorse__laurel--end {
+  scale: -1 1;
+}
+.ec-endorse__icon {
+  flex: none;
+  fill: currentColor;
+}
+.ec-endorse__title-text {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- text */
+
+.ec-endorse__text {
+  font-size: var(--ec-control-font);
+  line-height: var(--ec-leading-body);
+  text-wrap: pretty;
+}
+.ec-endorse__text p {
+  margin: 0;
+}
+.ec-endorse__text strong {
+  font-weight: var(--ec-weight-medium);
+}
+
+/* ---------------------------------------------------------------- foot */
+
+.ec-endorse__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-4);
+  margin-top: var(--ec-space-1);
+}
+.ec-endorse__faces {
+  display: flex;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 6px 0;
+  list-style: none;
+}
+.ec-endorse__faces li {
+  display: grid;
+  margin-inline-start: -6px;
+  border-radius: 50%;
+  /* Ring in the banner's own colour separates the overlapping faces */
+  box-shadow: 0 0 0 2px var(--ec-color-fill);
+}
+ec-endorsement[data-tone='plain'] .ec-endorse__faces li {
+  box-shadow: 0 0 0 2px var(--ec-color-bg);
+}
+.ec-endorse__faces .ec-face {
+  width: 32px;
+  height: 32px;
+}
+.ec-endorse__faces img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  /* Hairline so a pale photo still has an edge */
+  outline: 1px solid color-mix(in oklch, var(--ec-color-fg) 10%, transparent);
+  outline-offset: -1px;
+}
+
+.ec-endorse__link {
+  color: inherit;
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--ec-underline-offset);
+  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+  transition: text-decoration-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* The whole banner is the link */
+a.ec-endorse__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: min(var(--ec-radius) * 1000, calc(var(--ec-radius) + var(--ec-space-1)));
+}
+a.ec-endorse__link:focus-visible {
+  outline: none;
+}
+.ec-endorse__card:has(a.ec-endorse__link:focus-visible) {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-endorse__card:has(a.ec-endorse__link) {
+    cursor: pointer;
+  }
+  .ec-endorse__card:hover .ec-endorse__link {
+    text-decoration-color: currentColor;
+  }
+}

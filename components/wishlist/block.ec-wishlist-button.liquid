@@ -1,0 +1,71 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- assign product = block.settings.product | default: ec_closest_product -%}
+{%- render 'ec-wishlist-button', product: product, options: block.settings, corner: block.settings.corner -%}
+{%- if block.settings.corner == false -%}
+  {%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "EC Wishlist",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Style",
+      "options": [
+        { "value": "icon", "label": "Heart only" },
+        { "value": "button", "label": "Button with label" }
+      ],
+      "default": "button"
+    },
+    {
+      "type": "checkbox",
+      "id": "corner",
+      "label": "Pin to the image's top corner",
+      "default": false,
+      "info": "For product cards: place the block inside the card image."
+    },
+    { "type": "text", "id": "label_save", "label": "Save", "default": "Save" },
+    { "type": "text", "id": "label_saved", "label": "Saved", "default": "Saved" },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "select",
+      "id": "size",
+      "label": "Button size",
+      "options": [
+        { "value": "sm", "label": "Small" },
+        { "value": "md", "label": "Medium" },
+        { "value": "lg", "label": "Large" }
+      ],
+      "default": "lg",
+      "visible_if": "{{ block.settings.style == 'button' }}"
+    },
+    {
+      "type": "color",
+      "id": "color_heart",
+      "label": "Saved heart colour",
+      "info": "The colour the heart turns when saved. Leave empty for pink."
+    },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks.", "visible_if": "{{ block.settings.corner == false }}" },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0, "visible_if": "{{ block.settings.corner == false }}" },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0, "visible_if": "{{ block.settings.corner == false }}" }
+  ],
+  "presets": [
+    {
+      "name": "EC Wishlist"
+    }
+  ]
+}
+{% endschema %}

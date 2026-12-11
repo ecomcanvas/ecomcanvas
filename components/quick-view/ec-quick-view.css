@@ -1,0 +1,170 @@
+/*
+ * <ec-quick-view>
+ * A centred window: image on the left, details on the right; on phones a
+ * tall bottom sheet with the image on top. Same surface, scrim and motion
+ * as the library's other panels. Tokens from ec-tokens.css.
+ *
+ * The signature moment: opened from a product card, the window grows out of
+ * that card and the card's photo flies into the window's gallery; closing
+ * sends it back. See #show and #fly in ec-quick-view.js.
+ */
+
+.ec-qv__dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.ec-qv__dialog::backdrop {
+  background: transparent;
+}
+.ec-qv__dialog[open] {
+  display: grid;
+  place-items: center;
+}
+.ec-qv__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ec-scrim);
+}
+.ec-qv__panel {
+  position: relative;
+  width: min(920px, calc(100% - 48px));
+  max-height: min(720px, calc(100% - 48px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 8);
+  background: var(--ec-color-bg);
+}
+
+/* The card's photo in flight between its card and the window's gallery.
+   Placed over the gallery frame by the script and moved with transform and
+   clip-path. It sits in the dialog, above the panel, which scrolls. */
+.ec-qv__flyer {
+  position: fixed;
+  z-index: 3;
+  display: block;
+  overflow: hidden;
+  background: var(--ec-color-fill);
+  pointer-events: none;
+  will-change: transform, clip-path;
+}
+.ec-qv__flyer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ec-qv__close {
+  position: absolute;
+  z-index: 2;
+  top: var(--ec-space-3);
+  inset-inline-end: var(--ec-space-3);
+  display: grid;
+  place-items: center;
+  width: var(--ec-icon-button);
+  height: var(--ec-icon-button);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-bg);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    scale var(--ec-dur-enter) var(--ec-ease-spring),
+    background-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-qv__close::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.ec-qv__close svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-qv__close:hover {
+    background: var(--ec-color-fill);
+  }
+}
+
+.ec-qv__product {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+.ec-qv__media {
+  padding: var(--ec-space-5);
+  background: var(--ec-color-fill);
+}
+.ec-qv__main {
+  display: grid;
+  align-content: start;
+  gap: var(--ec-space-5);
+  padding: var(--ec-space-6) var(--ec-space-6) var(--ec-space-5);
+}
+.ec-qv__head {
+  display: grid;
+  gap: var(--ec-space-2);
+  padding-inline-end: var(--ec-space-6); /* clear of the close button */
+}
+.ec-qv__title {
+  margin: 0;
+  font-size: var(--ec-font-display);
+  font-weight: var(--ec-weight-medium);
+  line-height: var(--ec-leading-tight);
+  letter-spacing: var(--ec-track-title);
+  text-wrap: balance;
+}
+.ec-qv__row {
+  display: flex;
+  gap: var(--ec-space-2);
+  align-items: flex-start;
+}
+.ec-qv__row ec-add-to-cart {
+  flex: 1;
+  min-width: 0;
+}
+.ec-qv__more {
+  justify-self: start;
+  font-size: var(--ec-font-label);
+  color: inherit;
+  text-underline-offset: var(--ec-underline-offset);
+  text-decoration-thickness: 1px;
+}
+
+@media (max-width: 720px) {
+  .ec-qv__dialog[open] {
+    place-items: end stretch;
+  }
+  .ec-qv__panel {
+    width: 100%;
+    max-height: 92%;
+    border-radius: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 8) calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 8) 0 0;
+  }
+  .ec-qv__product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ec-qv__media {
+    padding: var(--ec-space-4);
+  }
+  /* Keep the details in view: the image takes at most ~40% of the screen. */
+  .ec-qv__media > * {
+    width: min(100%, 36vh);
+    margin-inline: auto;
+  }
+  .ec-qv__main {
+    padding: var(--ec-space-5) var(--ec-space-4) max(var(--ec-space-5), env(safe-area-inset-bottom));
+  }
+}

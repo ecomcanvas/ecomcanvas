@@ -1,0 +1,351 @@
+{%- liquid
+  assign s = section.settings
+  assign coll = s.collection | default: collection
+  assign per_page = s.per_page | default: 12
+  assign columns = s.columns | default: 4
+  assign label_more = s.label_more | default: 'Load more'
+  assign label_progress = s.label_progress | default: 'Showing [shown] of [total]'
+-%}
+{%- if coll != blank -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-product-card.css' | asset_url | stylesheet_tag }}
+  {{ 'ec-collection-grid.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'ec-collection-grid.js' | asset_url }}" type="module"></script>
+
+  <div class="ec-cg-section">
+    {%- paginate coll.products by per_page -%}
+      {%- liquid
+        assign uid = section.id | prepend: 'ec-cg-'
+        assign shown = paginate.current_offset | plus: coll.products.size
+        assign total = paginate.items
+        assign progress = label_progress | replace: '[shown]', shown | replace: '[total]', total
+        assign ratio = 0
+        if total > 0
+          assign ratio = shown | times: 1.0 | divided_by: total
+        endif
+        assign has_filters = false
+        if s.show_filters != false and coll.filters.size > 0
+          assign has_filters = true
+        endif
+        assign active_count = 0
+        for filter in coll.filters
+          if filter.type == 'price_range'
+            if filter.min_value.value != nil or filter.max_value.value != nil
+              assign active_count = active_count | plus: 1
+            endif
+          else
+            assign active_count = active_count | plus: filter.active_values.size
+          endif
+        endfor
+        if total == 1
+          assign count_text = s.label_count_one | default: '1 product'
+        else
+          assign count_text = s.label_count | default: '[count] products' | replace: '[count]', total
+        endif
+      -%}
+      <ec-collection-grid
+        class="ec ec-cg"
+        data-section-id="{{ section.id }}"
+        data-base-url="{{ request.path | default: coll.url }}"
+        data-total="{{ total }}"
+        data-label-progress="{{ label_progress | escape }}"
+        data-label-loading="{{ s.label_loading | default: 'Loading…' | escape }}"
+        style="--ec-pc-columns: {{ columns }};"
+      >
+        {%- if s.heading != blank -%}
+          <div class="ec-pc-head">
+            <h2 class="ec-pc-heading">{{ s.heading }}</h2>
+          </div>
+        {%- endif -%}
+
+        <div class="ec-cg__layout"{% if has_filters %} data-filters{% endif %}>
+          {%- if has_filters -%}
+            <div class="ec-cg__aside">
+              <div class="ec-cg__panel" data-ec-cg-panel>
+                <form class="ec-cg__facets" id="{{ uid }}-facets" action="{{ request.path | default: coll.url }}">
+                  {%- for filter in coll.filters -%}
+                    {%- liquid
+                      assign facet_id = uid | append: '-' | append: forloop.index
+                      if filter.type == 'price_range'
+                        assign facet_active = 0
+                        if filter.min_value.value != nil or filter.max_value.value != nil
+                          assign facet_active = 1
+                        endif
+                      else
+                        assign facet_active = filter.active_values.size
+                      endif
+                    -%}
+                    <details class="ec-cg__facet" open data-facet="{{ filter.param_name }}">
+                      <summary class="ec-cg__facet-head">
+                        <span>{{ filter.label }}</span>
+                        <span class="ec-cg__facet-count" data-ec-num{% if facet_active == 0 %} hidden{% endif %}>{{ facet_active }}</span>
+                        <span class="ec-cg__chev" aria-hidden="true"></span>
+                      </summary>
+                      {%- case filter.type -%}
+                        {%- when 'price_range' -%}
+                          {%- liquid
+                            assign range_max = filter.range_max | divided_by: 100.0 | ceil
+                            assign min_v = filter.min_value.value | divided_by: 100.0
+                            assign max_v = filter.max_value.value | divided_by: 100.0
+                          -%}
+                          {%- liquid
+                            assign price_lo = 0
+                            if filter.min_value.value != nil
+                              assign price_lo = min_v | floor
+                            endif
+                            assign price_hi = range_max
+                            if filter.max_value.value != nil
+                              assign price_hi = max_v | ceil
+                            endif
+                          -%}
+                          <div class="ec-cg__price">
+                            {%- render 'ec-range',
+                              label: filter.label,
+                              hide_label: true,
+                              min: 0,
+                              max: range_max,
+                              step: 1,
+                              value_min: price_lo,
+                              value_max: price_hi,
+                              prefix: cart.currency.symbol,
+                              name_min: filter.min_value.param_name,
+                              name_max: filter.max_value.param_name,
+                              label_min: s.label_price_from,
+                              label_max: s.label_price_to,
+                              id: facet_id
+                            -%}
+                          </div>
+                        {%- else -%}
+                          <ul class="ec-cg__values" role="list">
+                            {%- for value in filter.values -%}
+                              {%- assign value_id = facet_id | append: '-' | append: forloop.index -%}
+                              <li class="ec-cg__value">
+                                <input
+                                  class="ec-cg__check ec-tick-input"
+                                  type="checkbox"
+                                  id="{{ value_id }}"
+                                  name="{{ value.param_name }}"
+                                  value="{{ value.value | escape }}"
+                                  {% if value.active %}checked{% endif %}
+                                  {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                                >
+                                <span class="ec-tick" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M3.6 8.4 6.6 11.4 12.4 4.8" pathLength="1"/></svg></span>
+                                <label for="{{ value_id }}">
+                                  <span class="ec-cg__value-label">
+                                    {%- if value.swatch.color or value.swatch.image -%}
+                                      <span
+                                        class="ec-cg__swatch"
+                                        aria-hidden="true"
+                                        {%- if value.swatch.image %}
+                                          style="--_swatch: url({{ value.swatch.image | image_url: width: 40 }}) center / cover"
+                                        {%- else %}
+                                          style="--_swatch: {{ value.swatch.color }}"
+                                        {%- endif %}
+                                      ></span>
+                                    {%- endif -%}
+                                    {{- value.label -}}
+                                  </span>
+                                  <span class="ec-cg__value-count" data-ec-num>{{ value.count }}</span>
+                                </label>
+                              </li>
+                            {%- endfor -%}
+                          </ul>
+                      {%- endcase -%}
+                    </details>
+                  {%- endfor -%}
+                  <noscript><button type="submit" class="ec-button" data-variant="outline"><span class="ec-button__label">{{ s.label_apply | default: 'Apply' }}</span></button></noscript>
+                </form>
+                <div class="ec-cg__sheet-foot">
+                  <a class="ec-cg__clear" href="{{ request.path | default: coll.url }}{% if coll.sort_by != coll.default_sort_by %}?sort_by={{ coll.sort_by }}{% endif %}">{{ s.label_clear | default: 'Clear all' }}</a>
+                  <button type="button" class="ec-button ec-press ec-cg__sheet-done" data-ec-cg-close>
+                    <span class="ec-button__label" data-ec-num>{{ s.label_show | default: 'Show [count]' | replace: '[count]', count_text }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          {%- endif -%}
+
+          <div class="ec-cg__main">
+            {%- if has_filters or s.show_sort != false -%}
+              <div class="ec-cg__toolbar">
+                {%- if has_filters -%}
+                  <button type="button" class="ec-cg__filter-open ec-button ec-press" data-variant="outline" aria-haspopup="dialog">
+                    <span class="ec-button__label">
+                      {{- s.label_filter | default: 'Filter' -}}
+                      <span class="ec-cg__filter-count" data-ec-num{% if active_count == 0 %} hidden{% endif %}>{{ active_count }}</span>
+                    </span>
+                  </button>
+                {%- endif -%}
+                <p class="ec-cg__count" role="status" tabindex="-1" data-ec-num>{{ count_text }}</p>
+                {%- if s.show_sort != false and coll.sort_options.size > 0 -%}
+                  <label class="ec-cg__sort">
+                    <span class="ec-sr-only">{{ s.label_sort | default: 'Sort by' }}</span>
+                    <select name="sort_by" form="{{ uid }}-facets" class="ec-cg__sort-select">
+                      {%- for option in coll.sort_options -%}
+                        <option value="{{ option.value }}"{% if option.value == coll.sort_by %} selected{% endif %}>{{ option.name }}</option>
+                      {%- endfor -%}
+                    </select>
+                  </label>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+
+            {%- if active_count > 0 -%}
+              <ul class="ec-cg__chips" role="list" aria-label="{{ s.label_active | default: 'Active filters' | escape }}">
+                {%- for filter in coll.filters -%}
+                  {%- if filter.type == 'price_range' -%}
+                    {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
+                      <li><a class="ec-cg__chip" href="{{ filter.url_to_remove }}" data-ec-cg-link>
+                        {{- filter.min_value.value | default: 0 | money_without_trailing_zeros }}–{{ filter.max_value.value | default: filter.range_max | money_without_trailing_zeros -}}
+                        <span class="ec-sr-only">, {{ s.label_remove | default: 'remove' }}</span><span class="ec-cg__chip-x" aria-hidden="true"></span></a></li>
+                    {%- endif -%}
+                  {%- else -%}
+                    {%- for value in filter.active_values -%}
+                      <li><a class="ec-cg__chip" href="{{ value.url_to_remove }}" data-ec-cg-link>
+                        {{- value.label -}}
+                        <span class="ec-sr-only">, {{ s.label_remove | default: 'remove' }}</span><span class="ec-cg__chip-x" aria-hidden="true"></span></a></li>
+                    {%- endfor -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                <li><a class="ec-cg__clear" href="{{ request.path | default: coll.url }}{% if coll.sort_by != coll.default_sort_by %}?sort_by={{ coll.sort_by }}{% endif %}" data-ec-cg-link>{{ s.label_clear | default: 'Clear all' }}</a></li>
+              </ul>
+            {%- endif -%}
+
+            <div class="ec-cg__results" data-ec-cg-results>
+              {%- if coll.products.size > 0 -%}
+                <ul class="ec-pc-row" data-layout="grid" role="list">
+                  {%- for p in coll.products -%}
+                    {%- render 'ec-product-card', product: p, id: section.id -%}
+                  {%- endfor -%}
+                </ul>
+              {%- else -%}
+                <div class="ec-cg__empty">
+                  <p class="ec-cg__empty-title">{{ s.label_empty | default: 'No products match those filters' }}</p>
+                  <a class="ec-button ec-press" data-variant="outline" href="{{ request.path | default: coll.url }}" data-ec-cg-link><span class="ec-button__label">{{ s.label_clear | default: 'Clear all' }}</span></a>
+                </div>
+              {%- endif -%}
+
+              {%- if paginate.pages > 1 -%}
+                <div class="ec-cg__more">
+                  <p class="ec-cg__progress" data-ec-num>{{ progress }}</p>
+                  <div class="ec-cg__bar" aria-hidden="true"><span class="ec-cg__fill" style="--_ratio: {{ ratio }};"></span></div>
+                  {%- if paginate.next -%}
+                    <a class="ec-button ec-press ec-cg__load" data-variant="outline" href="{{ paginate.next.url }}">
+                      <span class="ec-button__label">{{ label_more }}</span>
+                    </a>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+            </div>
+          </div>
+        </div>
+
+        {%- if has_filters -%}
+          <dialog class="ec-cg__sheet" aria-labelledby="{{ uid }}-sheet-title">
+            <div class="ec-cg__scrim" data-ec-cg-close aria-hidden="true"></div>
+            <div class="ec-cg__sheet-panel">
+              <header class="ec-cg__sheet-head">
+                <h2 class="ec-cg__sheet-title" id="{{ uid }}-sheet-title">{{ s.label_filter | default: 'Filter' }}</h2>
+                <button type="button" class="ec-cg__sheet-close ec-press" data-ec-cg-close aria-label="{{ s.label_close | default: 'Close' | escape }}">
+                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg>
+                </button>
+              </header>
+              <div class="ec-cg__sheet-body" data-ec-cg-slot></div>
+            </div>
+          </dialog>
+        {%- endif -%}
+      </ec-collection-grid>
+    {%- endpaginate -%}
+  </div>
+{%- elsif request.design_mode -%}
+  {%- comment -%}
+    In the theme editor, before a collection is chosen (or off a collection
+    page): sample cards in the same grid, so the section shows its layout.
+    They aren't links and have no Quick add. Shoppers never see them.
+  {%- endcomment -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-product-card.css' | asset_url | stylesheet_tag }}
+  {{ 'ec-collection-grid.css' | asset_url | stylesheet_tag }}
+
+  <div class="ec-cg-section">
+    <div class="ec ec-cg" style="--ec-pc-columns: {{ columns }};">
+      {%- if s.heading != blank -%}
+        <div class="ec-pc-head">
+          <h2 class="ec-pc-heading">{{ s.heading }}</h2>
+        </div>
+      {%- endif -%}
+      <div class="ec-cg__layout">
+        <div class="ec-cg__main">
+          <div class="ec-cg__toolbar">
+            <p class="ec-cg__count" data-ec-num>{{ s.label_count | default: '[count] products' | replace: '[count]', per_page }}</p>
+          </div>
+          <div class="ec-cg__results">
+            <ul class="ec-pc-row" data-layout="grid" role="list">
+              {%- for i in (1..per_page) -%}
+                {%- assign ph = forloop.index0 | modulo: 6 | plus: 1 | prepend: 'product-' -%}
+                <li class="ec-pc">
+                  <div class="ec-pc__media">
+                    <a class="ec-pc__link" aria-hidden="true">{%- render 'ec-sample', kind: 'product', index: i, class: 'ec-ph' -%}</a>
+                  </div>
+                  <a class="ec-pc__link">
+                    <p class="ec-pc__title">{%- render 'ec-sample', kind: 'product', index: i, field: 'title' -%}</p>
+                    <p class="ec-pc__price">{%- render 'ec-sample', kind: 'product', index: i, field: 'price' -%}</p>
+                  </a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .ec-cg-section {
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: 32px 16px;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "EC Collection grid",
+  "tag": "section",
+  "class": "ec-collection-grid-section",
+  "settings": [
+    { "type": "collection", "id": "collection", "label": "Collection", "info": "Leave empty on collection pages to use that collection." },
+    { "type": "text", "id": "heading", "label": "Heading" },
+    { "type": "range", "id": "per_page", "label": "Products per load", "min": 4, "max": 48, "step": 4, "default": 12 },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 4 },
+    { "type": "checkbox", "id": "show_filters", "label": "Show filters", "default": true, "info": "Choose filters in Search & Discovery. Only on collection pages." },
+    { "type": "checkbox", "id": "show_sort", "label": "Show sorting", "default": true },
+    { "type": "header", "content": "Labels" },
+    { "type": "text", "id": "label_more", "label": "Button", "default": "Load more" },
+    { "type": "text", "id": "label_loading", "label": "Loading", "default": "Loading…" },
+    { "type": "text", "id": "label_progress", "label": "Progress", "default": "Showing [shown] of [total]" },
+    { "type": "text", "id": "label_count", "label": "Product count", "default": "[count] products" },
+    { "type": "text", "id": "label_count_one", "label": "Product count for one", "default": "1 product" },
+    { "type": "text", "id": "label_filter", "label": "Filter button", "default": "Filter" },
+    { "type": "text", "id": "label_show", "label": "Filter sheet button", "default": "Show [count]" },
+    { "type": "text", "id": "label_clear", "label": "Clear all", "default": "Clear all" },
+    { "type": "text", "id": "label_empty", "label": "No results", "default": "No products match those filters" },
+    { "type": "text", "id": "label_sort", "label": "Sort (screen readers)", "default": "Sort by" },
+    { "type": "text", "id": "label_price_from", "label": "Lowest price", "default": "From" },
+    { "type": "text", "id": "label_price_to", "label": "Highest price", "default": "To" },
+    { "type": "text", "id": "label_apply", "label": "Apply (without JavaScript)", "default": "Apply" },
+    { "type": "text", "id": "label_active", "label": "Active filters (screen readers)", "default": "Active filters" },
+    { "type": "text", "id": "label_remove", "label": "Remove a filter (screen readers)", "default": "remove" },
+    { "type": "text", "id": "label_close", "label": "Close (screen readers)", "default": "Close" }
+  ],
+  "presets": [
+    {
+      "name": "EC Collection grid",
+      "settings": {
+        "per_page": 8
+      }
+    }
+  ]
+}
+{% endschema %}

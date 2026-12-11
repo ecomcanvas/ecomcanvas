@@ -1,0 +1,83 @@
+{% doc %}
+  Renders the ecomcanvas endorsement banner: a laurel-framed title
+  ("Customers' choice"), a line of proof with the number in bold, a few
+  faces and a link. The whole banner is the link. On a mouse it tilts
+  towards the pointer in 3D, with a soft light following it.
+
+  @param {object} [options] - Block or section settings
+
+  @example
+  {% render 'ec-endorsement', options: block.settings %}
+{% enddoc %}
+{%- liquid
+  assign icon = options.icon | default: 'star'
+  assign title = options.title | default: 'Customers’ choice'
+  assign tone = options.tone | default: 'tinted'
+  assign faces = ''
+  for n in (1..4)
+    assign key = 'avatar_' | append: n
+    if options[key] != blank and options.show_faces != false
+      assign faces = faces | append: n | append: ','
+    endif
+  endfor
+  assign faces = faces | split: ','
+  # With no photos chosen, three colour circles stand for the customers
+  assign colour_faces = false
+  if faces.size == 0 and options.show_faces != false
+    assign colour_faces = true
+  endif
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-endorsement.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-endorsement.js' | asset_url }}" type="module"></script>
+
+<ec-endorsement class="ec ec-endorse" data-tone="{{ tone }}"{% if options.tilt != false %} data-tilt{% endif %}>
+  <div class="ec-endorse__card ec-surface">
+    <p class="ec-endorse__title">
+      <svg class="ec-endorse__laurel" viewBox="0 0 14 28" width="14" height="28" aria-hidden="true" focusable="false"><path class="ec-endorse__stem" d="M11.5 26.5C4.5 21.5 3 11.5 7.5 2.5"/><ellipse cx="5.4" cy="21.2" rx="1.6" ry="3.2" transform="rotate(-52 5.4 21.2)"/><ellipse cx="3.7" cy="15.2" rx="1.5" ry="3" transform="rotate(-18 3.7 15.2)"/><ellipse cx="4.1" cy="9.1" rx="1.4" ry="2.8" transform="rotate(12 4.1 9.1)"/><ellipse cx="6.6" cy="3.6" rx="1.3" ry="2.5" transform="rotate(38 6.6 3.6)"/><ellipse cx="9.9" cy="19" rx="1.2" ry="2.5" transform="rotate(38 9.9 19)"/><ellipse cx="8" cy="12.6" rx="1.15" ry="2.4" transform="rotate(28 8 12.6)"/></svg>
+      {%- case icon -%}
+        {%- when 'star' -%}
+          <svg class="ec-endorse__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 2.2l2.3 4.9 5.3.6-3.9 3.7 1 5.3L10 14.1l-4.7 2.6 1-5.3-3.9-3.7 5.3-.6Z"/></svg>
+        {%- when 'award' -%}
+          <svg class="ec-endorse__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="8" r="5.5"/><path d="M6.6 12.4 5.4 18l4.6-2.2 4.6 2.2-1.2-5.6A6.5 6.5 0 0 1 10 13.5a6.5 6.5 0 0 1-3.4-1.1Z"/></svg>
+        {%- when 'leaf' -%}
+          <svg class="ec-endorse__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M16.8 3.2C9 3 3.6 6.8 3.6 12.6c0 1.3.3 2.4.8 3.3C6 11.8 9 9.4 12.6 8 9.6 9.9 7.3 12.6 6 16.3c.8.4 1.8.6 2.9.6 5.7 0 8.6-5.6 7.9-13.7Z"/></svg>
+        {%- when 'heart' -%}
+          <svg class="ec-endorse__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 17.2S2.5 12.8 2.5 7.4A4 4 0 0 1 10 5.3a4 4 0 0 1 7.5 2.1c0 5.4-7.5 9.8-7.5 9.8Z"/></svg>
+      {%- endcase -%}
+      <span class="ec-endorse__title-text">{{ title }}</span>
+      <svg class="ec-endorse__laurel ec-endorse__laurel--end" viewBox="0 0 14 28" width="14" height="28" aria-hidden="true" focusable="false"><path class="ec-endorse__stem" d="M11.5 26.5C4.5 21.5 3 11.5 7.5 2.5"/><ellipse cx="5.4" cy="21.2" rx="1.6" ry="3.2" transform="rotate(-52 5.4 21.2)"/><ellipse cx="3.7" cy="15.2" rx="1.5" ry="3" transform="rotate(-18 3.7 15.2)"/><ellipse cx="4.1" cy="9.1" rx="1.4" ry="2.8" transform="rotate(12 4.1 9.1)"/><ellipse cx="6.6" cy="3.6" rx="1.3" ry="2.5" transform="rotate(38 6.6 3.6)"/><ellipse cx="9.9" cy="19" rx="1.2" ry="2.5" transform="rotate(38 9.9 19)"/><ellipse cx="8" cy="12.6" rx="1.15" ry="2.4" transform="rotate(28 8 12.6)"/></svg>
+    </p>
+
+    {%- if options.text != blank -%}
+      <div class="ec-endorse__text">{{ options.text }}</div>
+    {%- endif -%}
+
+    {%- if faces.size > 0 or colour_faces or options.link_label != blank -%}
+      <div class="ec-endorse__foot">
+        {%- if faces.size > 0 -%}
+          <ul class="ec-endorse__faces" role="list" aria-hidden="true">
+            {%- for n in faces -%}
+              {%- assign key = 'avatar_' | append: n -%}
+              <li>{{ options[key] | image_url: width: 96 | image_tag: width: 32, height: 32, loading: 'lazy', alt: '' }}</li>
+            {%- endfor -%}
+          </ul>
+        {%- elsif colour_faces -%}
+          <ul class="ec-endorse__faces" role="list" aria-hidden="true">
+            {%- for n in (1..3) -%}
+              <li><span class="ec-face" style="--ec-face: var(--ec-face-{{ n }})"></span></li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+        {%- if options.link_label != blank -%}
+          {%- if options.link != blank -%}
+            <a class="ec-endorse__link" href="{{ options.link }}">{{ options.link_label }}</a>
+          {%- else -%}
+            <span class="ec-endorse__link">{{ options.link_label }}</span>
+          {%- endif -%}
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+    <span class="ec-endorse__light" aria-hidden="true"></span>
+  </div>
+</ec-endorsement>

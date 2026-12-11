@@ -1,0 +1,5 @@
+{%- comment -%}
+  ecomcanvas placeholder: ec-price.liquid is part of "price", which comes with Pro (https://ecomcanvas.com/pricing).
+  Until then a plain version stands in. With a licence, "npx ecomcanvas add price" puts the real file here.
+{%- endcomment -%}
+<span class="ec-price">{{ product.selected_or_first_available_variant.price | money }}</span>

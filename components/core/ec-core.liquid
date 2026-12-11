@@ -1,0 +1,12 @@
+{% doc %}
+  Loads the shared ecomcanvas tokens and theme bridge. Every component snippet
+  renders this first; rendering it more than once on a page is harmless.
+
+  The core script (ec-core.js) is not loaded here on purpose: each component
+  imports it, so it runs exactly once at a single URL.
+
+  @example
+  {% render 'ec-core' %}
+{% enddoc %}
+{{ 'ec-tokens.css' | asset_url | stylesheet_tag }}
+{{ 'ec-theme-bridge.css' | asset_url | stylesheet_tag }}

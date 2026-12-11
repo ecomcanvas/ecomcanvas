@@ -1,0 +1,188 @@
+/*
+ * <ec-wishlist-button>, <ec-wishlist-count>
+ * Two looks: "icon", a round bead for a card image's corner, and "button", a
+ * control the same height as add to cart for the product page.
+ *
+ * Saving is the one place the library celebrates. The heart turns pink,
+ * dips and pops like a heartbeat, and a ring and a few dots of confetti fly
+ * out and fade. It plays only on the heart that was pressed, only when
+ * saving, and not at all under reduced motion. Removing is quiet: the fill
+ * shrinks away and the colour goes back.
+ */
+
+ec-wishlist-button {
+  display: inline-block;
+}
+
+.ec-wl__button {
+  /* The saved colour. Pink by default; a theme can set --ec-heart-override. */
+  --_love: var(--ec-heart-override, oklch(0.64 0.22 12));
+  position: relative;
+  /* Buttons default to the system's ButtonText; keep the theme's text colour */
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ec-control-gap);
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+
+/* The heart: outline always, fill when saved */
+.ec-wl__heart {
+  position: relative;
+  display: grid;
+  width: var(--ec-control-icon);
+  height: var(--ec-control-icon);
+  transform-origin: center 55%;
+  transition:
+    color var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+/* The press lands on the heart alone; the button around it holds still.
+   The heart is small, so it gives more than a full-size control would. */
+.ec-wl__button:active .ec-wl__heart {
+  scale: 0.84;
+  transition-duration: var(--ec-dur-hover), 100ms;
+  transition-timing-function: var(--ec-ease-out);
+}
+ec-wishlist-button[data-saved] .ec-wl__heart {
+  color: var(--_love);
+}
+
+/* The burst: a ring and dots, made by the script and removed when done */
+.ec-wl__burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ec-wl__ring,
+.ec-wl__dot {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  border-radius: 50%;
+  opacity: 0;
+}
+.ec-wl__ring {
+  width: 100%;
+  height: 100%;
+  margin: -50% 0 0 -50%;
+  box-shadow: inset 0 0 0 2px var(--_love);
+}
+.ec-wl__dot {
+  width: var(--_size, 4px);
+  height: var(--_size, 4px);
+  margin: calc(var(--_size, 4px) / -2) 0 0 calc(var(--_size, 4px) / -2);
+  background: var(--_tint, var(--_love));
+}
+.ec-wl__heart > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+.ec-wl__outline path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linejoin: round;
+}
+.ec-wl__fill {
+  transform-origin: center 55%;
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity var(--ec-dur-exit) var(--ec-ease-in),
+    scale var(--ec-dur-exit) var(--ec-ease-in);
+}
+.ec-wl__fill path {
+  fill: currentColor;
+}
+ec-wishlist-button[data-saved] .ec-wl__fill {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Icon: a round bead for a card image's corner */
+.ec-wl[data-style='icon'] .ec-wl__button {
+  width: var(--ec-control-height);
+  height: var(--ec-control-height);
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-bg);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 8%, transparent);
+}
+
+/* Button: same height as add to cart, for the product page */
+.ec-wl[data-style='button'] .ec-wl__button {
+  min-height: var(--ec-control-height);
+  padding: 0 var(--ec-control-padding);
+  border: var(--ec-border-width) solid var(--ec-color-line);
+  border-radius: var(--ec-radius-control);
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+}
+/* The label's cell is as wide as the longer of "Save" and "Saved" (both are
+   in it, unseen), so swapping them never changes the button's width. */
+.ec-wl__label {
+  display: inline-grid;
+  justify-items: center;
+}
+.ec-wl__sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.ec-wl__label > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ec-wl[data-style='icon'] .ec-wl__button:hover {
+    background: color-mix(in oklch, var(--ec-color-fg) 4%, var(--ec-color-bg));
+  }
+  .ec-wl[data-style='button'] .ec-wl__button:hover {
+    border-color: var(--ec-color-line-strong);
+  }
+}
+
+/* Pinned to a card image's top corner */
+ec-wishlist-button[data-position='corner'] {
+  position: absolute;
+  top: var(--ec-space-2);
+  inset-inline-end: var(--ec-space-2);
+  z-index: 2;
+}
+
+/* -------------------------------------------------------------- count */
+
+ec-wishlist-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--ec-count-size);
+  height: var(--ec-count-size);
+  padding: 0 var(--ec-gap-inline);
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-accent);
+  color: var(--ec-color-accent-fg);
+  font-size: var(--ec-font-micro);
+  font-weight: var(--ec-weight-medium);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition:
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+ec-wishlist-count[data-empty] {
+  opacity: 0;
+  scale: 0.6;
+}

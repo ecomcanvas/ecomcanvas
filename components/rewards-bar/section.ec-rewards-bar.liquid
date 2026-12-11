@@ -1,0 +1,115 @@
+<div class="ec-rewards-section">
+  {%- render 'ec-rewards-bar', blocks: section.blocks, options: section.settings, id: section.id -%}
+</div>
+
+{% stylesheet %}
+  .ec-rewards-section {
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 16px;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "EC Rewards bar",
+  "tag": "section",
+  "class": "ec-rewards-bar-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Messages"
+    },
+    {
+      "type": "text",
+      "id": "label_start",
+      "label": "Empty cart",
+      "default": "Spend [amount] to unlock [reward]",
+      "info": "Shown before anything is in the cart; [amount] is the first tier."
+    },
+    {
+      "type": "text",
+      "id": "label_progress",
+      "label": "On the way",
+      "default": "[amount] away from [reward]",
+      "info": "[amount] is what's left to spend; [reward] is the next tier's reward."
+    },
+    {
+      "type": "text",
+      "id": "label_done",
+      "label": "Every tier reached",
+      "default": "You’ve unlocked [reward]"
+    },
+    {
+      "type": "text",
+      "id": "label_unlocked",
+      "label": "Tier reached (screen readers)",
+      "default": "Unlocked [reward]"
+    },
+    {
+      "type": "header",
+      "content": "Behaviour"
+    },
+    {
+      "type": "checkbox",
+      "id": "burst",
+      "label": "Small burst when a tier is reached",
+      "default": false
+    }
+  ],
+  "blocks": [
+    {
+      "type": "tier",
+      "name": "Tier",
+      "limit": 4,
+      "settings": [
+        {
+          "type": "number",
+          "id": "threshold",
+          "label": "Spend at least",
+          "default": 75,
+          "info": "In your store's currency. List tiers from lowest to highest."
+        },
+        {
+          "type": "text",
+          "id": "reward",
+          "label": "Reward",
+          "default": "free shipping",
+          "info": "Completes the message, e.g. “free shipping” or “a free tote”."
+        },
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "truck", "label": "Truck" },
+            { "value": "gift", "label": "Gift" },
+            { "value": "tag", "label": "Tag" },
+            { "value": "none", "label": "None (a dot)" }
+          ],
+          "default": "truck",
+          "info": "Shown on the bar until the tier is reached."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "EC Rewards bar",
+      "blocks": [
+        {
+          "type": "tier"
+        },
+        {
+          "type": "tier",
+          "settings": {
+            "threshold": 150,
+            "reward": "a free tote",
+            "icon": "gift"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

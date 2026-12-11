@@ -1,0 +1,244 @@
+/*
+ * <ec-cart-page>
+ * The full cart: lines on the left, a summary that stays in view on the
+ * right; one column on small screens with a Check out bar at the bottom.
+ * The lines, extras and totals are EC Cart drawer's own parts (.ec-cd__*,
+ * from ec-cart-drawer.css), given more room here. Tokens from ec-tokens.css.
+ */
+
+ec-cart-page {
+  --_gutter: var(--ec-space-4);
+  display: block;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: var(--ec-space-6) var(--_gutter) calc(var(--ec-space-6) * 2);
+}
+
+/* Sized by the room the cart has, not the screen (the bar at the bottom
+   stays outside this, so it can pin to the screen). */
+.ec-cpg__inner {
+  container-type: inline-size;
+}
+
+.ec-cpg__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ec-space-4);
+  padding-bottom: var(--ec-space-4);
+  border-bottom: var(--ec-border-width) solid var(--ec-color-line);
+}
+.ec-cpg__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ec-space-2);
+  margin: 0;
+  font-size: var(--ec-font-headline);
+  font-weight: var(--ec-weight-medium);
+  line-height: var(--ec-leading-tight);
+  letter-spacing: var(--ec-track-headline);
+  white-space: nowrap;
+}
+.ec-cpg__continue {
+  text-align: end;
+  color: var(--ec-color-muted);
+  font-size: var(--ec-font-label);
+  text-decoration: underline;
+  text-decoration-color: var(--ec-color-line-strong);
+  text-underline-offset: var(--ec-underline-offset);
+  text-decoration-thickness: 1px;
+  transition: color var(--ec-dur-hover) var(--ec-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cpg__continue:hover {
+    color: var(--ec-color-fg);
+  }
+}
+/* The empty state has its own link */
+.ec-cpg[data-empty] .ec-cpg__continue {
+  display: none;
+}
+
+/* ------------------------------------------------------------ layout */
+
+.ec-cpg__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ec-space-6);
+}
+.ec-cpg__main {
+  min-width: 0;
+}
+@container (min-width: 800px) {
+  .ec-cpg__layout {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    gap: calc(var(--ec-space-6) * 2);
+    align-items: start;
+  }
+  .ec-cpg[data-empty] .ec-cpg__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ec-cpg__side {
+    position: sticky;
+    /* Clear of EC Header, when it's there */
+    top: var(--ec-cart-page-top, calc(var(--ec-header-height, 0px) + var(--ec-space-5)));
+    margin-top: var(--ec-space-5);
+  }
+}
+
+/* ------------------------------------------------- lines, with more room */
+
+.ec-cpg .ec-cd__rewards {
+  padding: var(--ec-space-5) 0;
+}
+.ec-cpg .ec-cd__line-inner {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  column-gap: var(--ec-space-5);
+  padding: var(--ec-space-5) 0;
+}
+.ec-cpg .ec-cd__media {
+  width: 96px;
+}
+.ec-cpg .ec-cd__name {
+  font-size: var(--ec-font-body);
+  white-space: normal;
+  text-wrap: balance;
+}
+.ec-cpg .ec-cd__price {
+  font-size: var(--ec-font-body);
+}
+.ec-cpg .ec-cd__actions {
+  gap: var(--ec-space-5);
+  margin-top: var(--ec-space-4);
+}
+@container (max-width: 520px) {
+  .ec-cpg .ec-cd__line-inner {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    column-gap: var(--ec-space-4);
+    padding: var(--ec-space-4) 0;
+  }
+  .ec-cpg .ec-cd__media {
+    width: 72px;
+  }
+  .ec-cpg .ec-cd__name,
+  .ec-cpg .ec-cd__price {
+    font-size: var(--ec-font-text);
+  }
+}
+
+/* In the page's flow, not over it as in the drawer */
+.ec-cpg .ec-cd__empty {
+  position: static;
+  min-height: min(52vh, 420px);
+  padding: calc(var(--ec-space-6) * 2) 0;
+}
+
+.ec-cpg__upsell {
+  margin-top: var(--ec-space-5);
+}
+.ec-cpg__upsell:has(> [hidden]) {
+  display: none;
+}
+
+/* ----------------------------------------------------------- summary */
+
+.ec-cpg__side {
+  padding: 0;
+  border: 0;
+}
+.ec-cpg__summary {
+  padding: var(--ec-space-5);
+  border: var(--ec-border-width) solid var(--ec-color-line);
+  border-radius: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 8);
+}
+.ec-cpg__summary-title {
+  margin: 0 0 var(--ec-space-4);
+  font-size: var(--ec-font-title);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-track-title);
+}
+.ec-cpg .ec-cd__extras {
+  padding-bottom: 0;
+  border-bottom: var(--ec-border-width) solid var(--ec-color-line);
+  margin-bottom: var(--ec-space-4);
+}
+.ec-cpg .ec-cd__subtotal {
+  font-size: var(--ec-font-title);
+}
+.ec-cpg__express {
+  margin-top: var(--ec-space-3);
+}
+.ec-cpg__express:empty {
+  display: none;
+}
+
+/* Only needed while the quantities are plain number fields */
+.ec-cpg__update {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: var(--ec-space-2) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ec-color-muted);
+  font: inherit;
+  font-size: var(--ec-font-label);
+  text-decoration: underline;
+  text-underline-offset: var(--ec-underline-offset);
+  cursor: pointer;
+}
+ec-cart-page:defined .ec-cpg__update {
+  display: none;
+}
+
+/* ------------------------------------------- Check out, kept in reach */
+
+.ec-cpg__bar {
+  position: fixed;
+  inset-inline: 0;
+  /* Above EC Bottom bar when there is one (it sets both properties). */
+  bottom: var(--ec-bottom-bar-height, 0px);
+  z-index: 20;
+  display: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ec-space-4);
+  padding: var(--ec-space-3) var(--_gutter) calc(var(--ec-space-3) + var(--ec-safe-bottom, env(safe-area-inset-bottom)));
+  border-top: var(--ec-border-width) solid var(--ec-color-line);
+  background: var(--ec-color-bg);
+  color: var(--ec-color-fg);
+  transform: translateY(100%);
+  transition: transform var(--ec-dur-exit) var(--ec-ease-in);
+}
+.ec-cpg__bar[data-shown] {
+  transform: translateY(0);
+  transition: transform var(--ec-dur-panel) var(--ec-ease-out);
+}
+@media (max-width: 860px) {
+  .ec-cpg__bar:not([hidden]) {
+    display: grid;
+  }
+}
+.ec-cpg__bar-total {
+  display: grid;
+  line-height: var(--ec-leading-ui);
+}
+.ec-cpg__bar-label {
+  font-size: var(--ec-font-micro);
+  color: var(--ec-color-muted);
+}
+.ec-cpg__bar .ec-cd__subtotal-amount {
+  font-size: var(--ec-font-title);
+  font-weight: var(--ec-weight-medium);
+}
+
+/* 44px to tap, whatever its drawn size */
+.ec-cpg__continue {
+  position: relative;
+}
+.ec-cpg__continue::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}

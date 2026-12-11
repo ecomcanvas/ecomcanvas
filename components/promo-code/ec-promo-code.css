@@ -1,0 +1,223 @@
+/*
+ * EC Promo code
+ * A soft panel: what the code is for, then one row in the library's own
+ * field-and-button pattern. The field holds the code and copies it when
+ * pressed; its dashed edge is the one thing that says "coupon". The button
+ * applies the code. Tokens from ec-tokens.css.
+ *
+ * The motion, and why:
+ * - Copy: the copy icon gives way to a tick that draws itself, then comes
+ *   back. The field doesn't move or change size.
+ * - Apply: the button's label lifts away and a tick and "Applied" settle
+ *   in; the button eases from the accent to a quiet fill, because it is
+ *   done and no longer asking to be pressed. Both labels share one cell,
+ *   so the button never changes width.
+ *   A ring opens out from the button once, the same ring the wishlist
+ *   heart throws: this is the moment the shopper saved money.
+ * - The small print changes to say the discount is waiting at checkout.
+ * - First view: the code is dialled in, character by character, like a
+ *   departure board settling. It happens once.
+ * Transform, opacity and colour only, on the library's durations, so
+ * reduced motion makes it instant.
+ */
+
+.ec-prc {
+  display: block;
+}
+.ec-prc__card {
+  position: relative;
+  display: grid;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-4);
+  border-radius: var(--ec-radius);
+  background: var(--ec-color-fill);
+}
+.ec-prc__text {
+  display: grid;
+  gap: 1px;
+}
+.ec-prc__line {
+  margin: 0;
+  font-size: var(--ec-font-label);
+  font-weight: var(--ec-weight-medium);
+  line-height: var(--ec-leading-ui);
+}
+.ec-prc__terms {
+  margin: 0;
+  font-size: var(--ec-font-note);
+  line-height: var(--ec-leading-ui);
+  color: var(--ec-color-muted);
+  transition: color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-prc__terms:empty {
+  display: none;
+}
+.ec-prc[data-applied] .ec-prc__terms {
+  color: var(--ec-color-success);
+}
+.ec-prc__row {
+  display: flex;
+  gap: var(--ec-space-2);
+}
+
+/* The field: a button that looks like the library's inputs */
+.ec-prc__field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-3);
+  min-width: 0;
+  min-height: var(--ec-control-height);
+  margin: 0;
+  padding: 0 var(--ec-control-padding);
+  border: var(--ec-border-width) dashed var(--ec-color-line-strong);
+  border-radius: var(--ec-radius-control);
+  background: var(--ec-color-bg);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-prc__field:focus-visible {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+.ec-prc__value {
+  overflow: hidden;
+  min-width: 0;
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Copy icon and tick share one square */
+.ec-prc__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ec-color-muted);
+  transition:
+    color var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+.ec-prc__icon svg {
+  grid-area: 1 / 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-prc__tick {
+  stroke-width: 1.9;
+  opacity: 0;
+  scale: 0.8;
+}
+.ec-prc__tick path,
+.ec-prc__face svg path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+/* Pressed: the icon gives, the code stays put */
+.ec-prc__field:active .ec-prc__icon {
+  scale: 0.86;
+  transition-duration: var(--ec-dur-hover), var(--ec-dur-press);
+  transition-timing-function: var(--ec-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-prc__field:hover {
+    border-color: var(--ec-color-fg);
+  }
+  .ec-prc__field:hover .ec-prc__icon {
+    color: var(--ec-color-fg);
+  }
+}
+.ec-prc[data-copied] .ec-prc__icon {
+  color: var(--ec-color-fg);
+}
+.ec-prc[data-copied] .ec-prc__copy {
+  opacity: 0;
+  scale: 0.8;
+  transition-duration: var(--ec-dur-press);
+  transition-timing-function: var(--ec-ease-in);
+}
+.ec-prc[data-copied] .ec-prc__tick {
+  opacity: 1;
+  scale: 1;
+  transition-delay: calc(var(--ec-dur-press) * 0.6);
+}
+.ec-prc[data-copied] .ec-prc__tick path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--ec-dur-enter) var(--ec-ease-out) var(--ec-dur-press);
+}
+
+/* Apply: the library's button, as wide as its longer label */
+.ec-prc .ec-prc__apply {
+  width: auto;
+  flex: none;
+}
+.ec-prc__face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-1);
+  white-space: nowrap;
+  transition:
+    color var(--ec-dur-hover) var(--ec-ease-out),
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    translate var(--ec-dur-enter) var(--ec-ease-out);
+}
+.ec-prc__face svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-prc__face[data-face='done'] {
+  opacity: 0;
+  translate: 0 6px;
+}
+.ec-prc[data-applied] .ec-prc__apply {
+  --_bg: var(--ec-color-bg);
+  --_fg: var(--ec-color-fg);
+  --_border: var(--ec-color-bg);
+  pointer-events: none;
+}
+.ec-prc[data-applied] .ec-prc__face[data-face='apply'] {
+  opacity: 0;
+  translate: 0 -6px;
+  transition-duration: var(--ec-dur-hover), var(--ec-dur-press), var(--ec-dur-press);
+  transition-timing-function: var(--ec-ease-out), var(--ec-ease-in), var(--ec-ease-in);
+}
+.ec-prc[data-applied] .ec-prc__face[data-face='done'] {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: 0s, calc(var(--ec-dur-press) * 0.6), calc(var(--ec-dur-press) * 0.6);
+}
+.ec-prc[data-applied] .ec-prc__face svg path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--ec-dur-enter) var(--ec-ease-out) var(--ec-dur-hover);
+}
+
+/* The ring thrown when the code is applied; played by the script */
+.ec-prc__ring {
+  position: absolute;
+  inset: calc(var(--ec-border-width) * -1);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--ec-color-success);
+  opacity: 0;
+  pointer-events: none;
+}

@@ -1,0 +1,18 @@
+{%- comment -%}
+  ecomcanvas placeholder: ec-range.liquid is part of "range", which comes with Pro (https://ecomcanvas.com/pricing).
+  Until then a plain version stands in. With a licence, "npx ecomcanvas add range" puts the real file here.
+{%- endcomment -%}
+{%- assign range_id = id | default: name_max | default: 'ec-range' | handleize -%}
+<fieldset style="display: flex; gap: 8px; margin: 0; padding: 0; border: 0;">
+  <legend{% if hide_label %} class="visually-hidden"{% endif %}>{{ label }}</legend>
+  {%- unless single -%}
+    <label for="{{ range_id }}-min">
+      {{ label_min | default: options.label_min | default: 'From' }}
+      <input type="number" id="{{ range_id }}-min" min="{{ min | default: 0 }}" max="{{ max | default: 100 }}" step="{{ step | default: 1 }}" value="{{ value_min | default: min | default: 0 }}" {% if name_min != blank %}name="{{ name_min }}"{% endif %} {% if form != blank %}form="{{ form }}"{% endif %}>
+    </label>
+  {%- endunless -%}
+  <label for="{{ range_id }}-max">
+    {{ label_max | default: options.label_max | default: 'To' }}
+    <input type="number" id="{{ range_id }}-max" min="{{ min | default: 0 }}" max="{{ max | default: 100 }}" step="{{ step | default: 1 }}" value="{{ value_max | default: max | default: 100 }}" {% if name_max != blank %}name="{{ name_max }}"{% endif %} {% if form != blank %}form="{{ form }}"{% endif %}>
+  </label>
+</fieldset>

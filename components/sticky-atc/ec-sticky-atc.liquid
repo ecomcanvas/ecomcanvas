@@ -1,0 +1,49 @@
+{% doc %}
+  Renders the ecomcanvas sticky add to cart bar. It stays out of sight until
+  the main add to cart button in the same section has scrolled away above,
+  then slides up from the bottom of the screen. The button inside is a
+  compact EC Add to cart, so it follows the variant picker and quantity.
+
+  @param {product} product - The product to add
+  @param {object} [options] - Block or section settings (labels, behaviour, style)
+  @param {string} [id] - Unique id for this instance, such as block.id
+  @param {boolean} [static] - Show it in place instead of fixed to the screen (previews)
+
+  @example
+  {% render 'ec-sticky-atc', product: closest.product, options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign uid = id | default: product.id | prepend: 'sticky-'
+  assign image = variant.featured_media | default: product.featured_media
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-sticky-atc.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-sticky-atc.js' | asset_url }}" type="module"></script>
+
+<ec-sticky-atc
+  class="ec ec-sticky"
+  data-size="md"
+  {% if static %}
+    static data-visible
+  {% endif %}
+>
+  <div class="ec-sticky__panel ec-surface" role="region" aria-label="{{ product.title | escape }}">
+    <div class="ec-sticky__row">
+    <div class="ec-sticky__media">
+      {%- if image -%}
+        <img src="{{ image | image_url: width: 120 }}" alt="" width="40" height="40" loading="lazy">
+      {%- endif -%}
+    </div>
+    <div class="ec-sticky__info">
+      <p class="ec-sticky__title">{{ product.title | escape }}</p>
+      {%- unless product.has_only_default_variant -%}
+        <p class="ec-sticky__variant"><span>{{ variant.title | escape }}</span></p>
+      {%- endunless -%}
+    </div>
+    <div class="ec-sticky__action">
+      {%- render 'ec-add-to-cart', product: product, options: options, id: uid, size: 'md' -%}
+    </div>
+    </div>
+  </div>
+</ec-sticky-atc>

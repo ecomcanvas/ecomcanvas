@@ -1,0 +1,67 @@
+{% doc %}
+  The optional rows under the cart's lines, shared by EC Cart drawer and EC
+  Cart page: free gift, gift wrap, gift message, donation, delivery date,
+  discount code, shipping estimate and a note. Each shows only when its
+  setting is on. Renders nothing when none are.
+
+  @param {object} options - Section settings
+  @param {object[]} [blocks] - section.blocks (donation, delivery date)
+  @param {string} [id] - Unique id, such as section.id
+  @param {string} [form] - id of the checkout form the fields submit with
+
+  @example
+  {% render 'ec-cart-extras', options: section.settings, blocks: section.blocks, id: section.id, form: checkout_form %}
+{% enddoc %}
+{%- if options.gift_products != blank -%}
+  {%- render 'ec-gift-picker', products: options.gift_products, options: options -%}
+{%- endif -%}
+{%- if options.gift_wrap_product != blank -%}
+  <div class="ec-cd__gift">
+    {%- render 'ec-gift-wrap', product: options.gift_wrap_product, label: options.label_gift_wrap -%}
+  </div>
+{%- endif -%}
+{%- if options.show_gift_message -%}
+  <div class="ec-cd__gift">
+    {%- render 'ec-gift-message', options: options, id: id -%}
+  </div>
+{%- endif -%}
+{%- comment -%} Add-ons added as blocks: a donation, a delivery date. {%- endcomment -%}
+{%- for block in blocks -%}
+  {%- if block.type == 'donation' and block.settings.donation_product != blank -%}
+    <div {{ block.shopify_attributes }}>
+      {%- render 'ec-donation', product: block.settings.donation_product, options: block.settings -%}
+    </div>
+  {%- elsif block.type == 'delivery_date' -%}
+    <div {{ block.shopify_attributes }}>
+      {%- render 'ec-delivery-date', options: block.settings, id: id, form: form -%}
+    </div>
+  {%- endif -%}
+{%- endfor -%}
+{%- if options.show_discount -%}
+  {%- render 'ec-discount-code', options: options, id: id -%}
+{%- endif -%}
+{%- if options.show_shipping -%}
+  {%- render 'ec-shipping-estimate', options: options, id: id -%}
+{%- endif -%}
+{%- if options.show_note -%}
+  <details class="ec-cd__note" {% if cart.note != blank %}open{% endif %}>
+    <summary class="ec-cd__note-summary">
+      <span>{{ options.label_note | default: 'Add a note' }}</span>
+      <span class="ec-cd__note-status" aria-live="polite"></span>
+      <span class="ec-cd__note-icon" aria-hidden="true"></span>
+    </summary>
+    <div class="ec-cd__note-body">
+      <textarea
+        class="ec-cd__note-input"
+        name="note"
+        form="{{ form }}"
+        rows="3"
+        maxlength="500"
+        aria-label="{{ options.label_note | default: 'Add a note' | escape }}"
+        placeholder="{{ options.label_note_placeholder | default: 'Gift message or delivery instructions' | escape }}"
+        data-label-saving="{{ options.label_note_saving | default: 'Saving…' | escape }}"
+        data-label-saved="{{ options.label_note_saved | default: 'Saved' | escape }}"
+      >{{ cart.note }}</textarea>
+    </div>
+  </details>
+{%- endif -%}

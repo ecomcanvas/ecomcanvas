@@ -1,0 +1,90 @@
+{% doc %}
+  One line of the cart, as EC Cart drawer and EC Cart page show it: picture,
+  title, what was chosen, discounts, price, quantity and Remove.
+
+  @param {line_item} item - The cart line
+  @param {object} [options] - Section settings (labels, save for later)
+  @param {string} [id] - Unique id for the cart this line is in, such as section.id
+  @param {number} [index] - The line's position, for unique ids
+  @param {string} [form] - id of a form the quantity submits with when JavaScript is off
+
+  @example
+  {% render 'ec-cart-line', item: item, options: section.settings, id: section.id, index: forloop.index %}
+{% enddoc %}
+{%- assign line_is_gift = false -%}
+{%- for property in item.properties -%}
+  {%- if property.first == '_gift' -%}{%- assign line_is_gift = true -%}{%- endif -%}
+{%- endfor -%}
+<li
+  class="ec-cd__line"
+  data-key="{{ item.key }}"
+  data-variant="{{ item.variant.id }}"
+  data-title="{{ item.product.title | escape }}"
+  {% if line_is_gift %}data-gift{% endif %}
+  data-properties="{{ item.properties | json | escape }}"
+  {% if item.selling_plan_allocation %}data-selling-plan="{{ item.selling_plan_allocation.selling_plan.id }}"{% endif %}
+  {% if options.show_save_for_later %}
+    data-variant-id="{{ item.variant.id }}"
+    data-unit-price="{{ item.final_price | money | escape }}"
+  {% endif %}
+>
+  <div class="ec-cd__line-inner">
+    <a class="ec-cd__media" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+      {%- if item.image -%}
+        <img src="{{ item.image | image_url: width: 160 }}" alt="" width="64" height="80" loading="lazy">
+      {%- endif -%}
+    </a>
+    <div class="ec-cd__info">
+      <a class="ec-cd__name" href="{{ item.url }}">{{ item.product.title }}</a>
+      {%- unless item.product.has_only_default_variant -%}
+        <p class="ec-cd__variant">{{ item.variant.title }}</p>
+      {%- endunless -%}
+      <div class="ec-cd__details" data-ec-cd-details>
+        {%- comment -%} What the shopper typed or chose (EC Product options, add-ons). Names starting with _ are private. {%- endcomment -%}
+        {%- for property in item.properties -%}
+          {%- assign first_character = property.first | slice: 0 -%}
+          {%- if property.last != blank and first_character != '_' -%}
+            {%- comment -%} An uploaded file (EC File upload) is a link to it; show its name, not the address. {%- endcomment -%}
+            <p class="ec-cd__property">
+              <span>{{ property.first | escape }}:</span>
+              {% if property.last contains '/uploads/' -%}
+                <a class="ec-cd__file" href="{{ property.last | escape }}" target="_blank" rel="noopener">{{ property.last | split: '/' | last | escape }}</a>
+              {%- else -%}
+                {{ property.last | escape }}
+              {%- endif %}
+            </p>
+          {%- endif -%}
+        {%- endfor -%}
+        {%- comment -%} Shopify's discounts on this line (automatic discounts, quantity breaks). {%- endcomment -%}
+        {%- for allocation in item.line_level_discount_allocations -%}
+          <p class="ec-cd__saving">{{ allocation.discount_application.title }} <span data-ec-num>(−{{ allocation.amount | money }})</span></p>
+        {%- endfor -%}
+      </div>
+    </div>
+    <span class="ec-cd__price" data-ec-num>{{ item.final_line_price | money }}</span>
+    <div class="ec-cd__actions">
+      {%- capture qty_label -%}Quantity, {{ item.product.title }}{%- endcapture -%}
+      {%- capture qty_id -%}{{ id }}-{{ index }}{%- endcapture -%}
+      {%- render 'ec-quantity-stepper',
+        variant: item.variant,
+        value: item.quantity,
+        size: 'sm',
+        label: qty_label,
+        id: qty_id,
+        form: form,
+        name: 'updates[]'
+      -%}
+      <button type="button" class="ec-cd__remove" data-ec-cd-remove>
+        {{ options.label_remove | default: 'Remove' }}<span class="ec-sr-only">, {{ item.product.title }}</span>
+      </button>
+      {%- if options.show_save_for_later and line_is_gift == false -%}
+        <button type="button" class="ec-cd__remove" data-ec-cd-save>
+          {{ options.label_save | default: 'Save for later' }}<span class="ec-sr-only">, {{ item.product.title }}</span>
+        </button>
+      {%- endif -%}
+    </div>
+    <div class="ec-note ec-cd__line-note" data-tone="error">
+      <div class="ec-note__inner"><p class="ec-note__text"></p></div>
+    </div>
+  </div>
+</li>

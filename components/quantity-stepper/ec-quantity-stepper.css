@@ -1,0 +1,181 @@
+/*
+ * <ec-quantity-stepper>
+ * A capsule: − [number] +. Height, padding, type and icon size come from the
+ * control size (SYSTEM.md), so at the same size it lines up exactly with the
+ * add-to-cart button beside it.
+ */
+
+ec-quantity-stepper {
+  display: inline-block;
+  vertical-align: top;
+}
+
+.ec-qty__control {
+  display: inline-grid;
+  grid-template-columns: var(--ec-control-height) auto var(--ec-control-height);
+  align-items: stretch;
+  height: var(--ec-control-height);
+  border: var(--ec-border-width) solid var(--ec-color-line);
+  border-radius: var(--ec-radius-control);
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-control-track);
+  transition: border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* The number can be typed in: 16px on touch screens so iOS doesn't zoom. */
+@media (pointer: coarse) {
+  .ec-qty__control {
+    font-size: max(16px, var(--ec-control-font));
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-qty:not([disabled]) .ec-qty__control:hover {
+    border-color: var(--ec-color-line-strong);
+  }
+}
+/* The whole capsule shows focus when the number is being edited. */
+.ec-qty__control:has(.ec-qty__input:focus-visible) {
+  border-color: var(--ec-color-fg);
+  outline: var(--ec-focus-halo);
+  outline-offset: 0;
+}
+
+/* ----------------------------------------------------------- buttons */
+
+.ec-qty__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    scale var(--ec-dur-enter) var(--ec-ease-spring),
+    color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-qty__btn svg {
+  position: relative;
+  width: var(--ec-control-icon);
+  height: var(--ec-control-icon);
+}
+.ec-qty__btn path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+}
+
+/* Hover fill sits inside the capsule, concentric with it. */
+.ec-qty__btn::before {
+  content: '';
+  position: absolute;
+  inset: var(--ec-space-1);
+  border-radius: max(0px, calc(var(--ec-radius-control) - var(--ec-space-1) - var(--ec-border-width)));
+  background: var(--ec-color-fill-hover);
+  opacity: 0;
+  transition: opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-qty__btn:not([aria-disabled='true']):hover::before {
+    opacity: 1;
+  }
+}
+
+/* sm is 36px: grow the touch target to 44px vertically. */
+.ec-qty__btn::after {
+  content: '';
+  position: absolute;
+  /* 44px tall to tap at any size; never wider, so it stays off the number */
+  inset: min(0px, calc((100% - 44px) / 2)) 0;
+}
+
+.ec-qty[disabled] :is(.ec-qty__btn, .ec-qty__field) {
+  color: var(--ec-color-disabled-fg);
+}
+.ec-qty__btn[aria-disabled='true'] {
+  color: var(--ec-color-disabled-fg);
+  cursor: not-allowed;
+}
+.ec-qty__btn:focus-visible {
+  outline-offset: calc(-1 * var(--ec-space-1));
+  border-radius: max(0px, calc(var(--ec-radius-control) - var(--ec-space-1)));
+}
+
+/* ------------------------------------------------------------ number */
+
+.ec-qty__field {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.ec-qty__input,
+.ec-qty__display {
+  grid-area: 1 / 1;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ec-qty__input {
+  width: calc(3ch + var(--ec-space-2));
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  outline: none;
+}
+.ec-qty__input::-webkit-inner-spin-button,
+.ec-qty__input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* Before the script loads the input shows the number. Once upgraded, the
+   rolling display takes over except while the shopper is typing. */
+.ec-qty__display {
+  pointer-events: none;
+  visibility: hidden;
+  white-space: nowrap;
+}
+ec-quantity-stepper:defined .ec-qty__input:not(:focus) {
+  color: transparent;
+}
+ec-quantity-stepper:defined .ec-qty__input:not(:focus) + .ec-qty__display {
+  visibility: visible;
+}
+
+/* ---------------------------------------------------- pending, disabled */
+
+.ec-qty__input,
+.ec-qty__display {
+  transition: opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-qty[pending] :is(.ec-qty__display, .ec-qty__input) {
+  opacity: 0.45;
+}
+.ec-qty[pending] .ec-qty__btn {
+  cursor: progress;
+}
+.ec-qty[disabled] .ec-qty__control {
+  background: var(--ec-color-disabled-bg);
+  border-color: var(--ec-color-disabled-bg);
+}
+
+@media (forced-colors: active) {
+  .ec-qty__control {
+    border-color: ButtonText;
+  }
+}

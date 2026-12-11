@@ -1,0 +1,135 @@
+{% doc %}
+  Renders the ecomcanvas product gallery: swipeable images in a scroll-snap
+  track, thumbnails with a gliding ring, a counter, arrows, and zoom on hover.
+  Follows the variant picker in the same section.
+
+  @param {product} product - The product whose media to show
+  @param {object} [options] - Block settings (fit, zoom, lightbox, thumbnails, labels)
+
+  @example
+  {% render 'ec-product-gallery', product: closest.product, options: block.settings %}
+{% enddoc %}
+{%- liquid
+  assign first = product.media | first
+  assign ratio = first.preview_image.aspect_ratio | default: first.aspect_ratio | default: 0.8
+  assign fit = options.fit | default: 'cover'
+  assign selected_media = product.selected_or_first_available_variant.featured_media
+  assign start = 0
+  for media in product.media
+    if selected_media and media.id == selected_media.id
+      assign start = forloop.index0
+    endif
+  endfor
+  assign label_prev = options.label_prev | default: 'Previous image'
+  assign label_next = options.label_next | default: 'Next image'
+  assign label_open = options.label_open | default: 'View full screen'
+  assign label_close = options.label_close | default: 'Close'
+  assign media_count = product.media.size
+  assign last_index = media_count | minus: 1
+-%}
+{%- if media_count > 0 -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-product-gallery.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'ec-product-gallery.js' | asset_url }}" type="module"></script>
+
+  <ec-product-gallery
+    class="ec ec-pg"
+    data-start="{{ start }}"
+    {% if options.zoom != false %}
+      zoom
+    {% endif %}
+    {% if options.lightbox != false %}
+      lightbox
+    {% endif %}
+    style="--ec-pg-ratio: {{ ratio }}; --ec-pg-fit: {{ fit }};"
+  >
+    <div
+      class="ec-pg__viewport"
+      tabindex="0"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="{{ product.title | escape }}"
+    >
+      <ul class="ec-pg__track" role="list">
+        {%- for media in product.media -%}
+          {%- assign image = media.preview_image | default: media -%}
+          <li
+            class="ec-pg__slide"
+            data-media-id="{{ media.id }}"
+            aria-roledescription="slide"
+            aria-label="{{ forloop.index }} / {{ media_count }}"
+            {% if forloop.index0 == start %}
+              data-current
+            {% endif %}
+          >
+            <img
+              src="{{ image | image_url: width: 1200 }}"
+              data-full="{{ image | image_url: width: 2400 }}"
+              alt="{{ media.alt | escape }}"
+              width="1200"
+              height="{{ 1200 | divided_by: ratio | round }}"
+              {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+            >
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- if options.lightbox != false -%}
+        <button type="button" class="ec-pg__expand ec-press" data-ec-pg-open aria-label="{{ label_open | escape }}">
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11.5 4.5h4v4M8.5 15.5h-4v-4M15.5 4.5l-4.5 4.5M4.5 15.5L9 11" /></svg>
+        </button>
+      {%- endif -%}
+      {%- if media_count > 1 -%}
+        <span class="ec-pg__counter" aria-hidden="true">
+          <span class="ec-pg__count" data-ec-num>{{ start | plus: 1 }}</span><span>/ {{ media_count }}</span>
+        </span>
+        <button type="button" class="ec-pg__arrow ec-press" data-dir="-1" aria-label="{{ label_prev | escape }}" {% if start == 0 %}disabled{% endif %}>
+          <svg data-ec-flip viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12 4.5L6.5 10l5.5 5.5" /></svg>
+        </button>
+        <button type="button" class="ec-pg__arrow ec-press" data-dir="1" aria-label="{{ label_next | escape }}" {% if start == last_index %}disabled{% endif %}>
+          <svg data-ec-flip viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 4.5l5.5 5.5L8 15.5" /></svg>
+        </button>
+      {%- endif -%}
+    </div>
+
+    {%- if media_count > 1 and options.thumbnails != false -%}
+      <div class="ec-pg__thumbs">
+        <span class="ec-pg__indicator" aria-hidden="true"></span>
+        {%- for media in product.media -%}
+          {%- assign image = media.preview_image | default: media -%}
+          <button
+            type="button"
+            class="ec-pg__thumb"
+            aria-label="{{ forloop.index }} / {{ media_count }}"
+            aria-current="{% if forloop.index0 == start %}true{% else %}false{% endif %}"
+          >
+            <img src="{{ image | image_url: width: 160 }}" alt="" width="60" height="{{ 60 | divided_by: ratio | round }}" loading="lazy">
+          </button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    {%- if options.lightbox != false -%}
+      {%- comment -%} Full screen. The script fills the track from the slides above when it first opens. {%- endcomment -%}
+      <dialog class="ec-pg__box" aria-label="{{ product.title | escape }}">
+        <div class="ec-pg__box-scrim"></div>
+        <ul class="ec-pg__box-track" role="list"></ul>
+        <div class="ec-pg__box-ui">
+          {%- if media_count > 1 -%}
+            <span class="ec-pg__counter ec-pg__box-counter" aria-hidden="true">
+              <span class="ec-pg__box-count" data-ec-num>{{ start | plus: 1 }}</span><span>/ {{ media_count }}</span>
+            </span>
+            <button type="button" class="ec-pg__box-arrow ec-press" data-dir="-1" aria-label="{{ label_prev | escape }}">
+              <svg data-ec-flip viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12 4.5L6.5 10l5.5 5.5" /></svg>
+            </button>
+            <button type="button" class="ec-pg__box-arrow ec-press" data-dir="1" aria-label="{{ label_next | escape }}">
+              <svg data-ec-flip viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 4.5l5.5 5.5L8 15.5" /></svg>
+            </button>
+          {%- endif -%}
+          <button type="button" class="ec-pg__box-close ec-press" data-ec-pg-close aria-label="{{ label_close | escape }}">
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15" /></svg>
+          </button>
+        </div>
+      </dialog>
+    {%- endif -%}
+  </ec-product-gallery>
+{%- endif -%}

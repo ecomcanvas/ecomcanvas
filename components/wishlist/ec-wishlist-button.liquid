@@ -1,0 +1,62 @@
+{% doc %}
+  Renders the ecomcanvas wishlist heart. Saved products are kept in the
+  shopper's browser; every heart for the same product stays in sync.
+
+  @param {product} product - The product to save
+  @param {object} [options] - Block settings (style, labels, heart colour)
+  @param {string} [style] - icon (a round bead) or button (with a label); overrides options.style
+  @param {boolean} [corner] - Pin to the top-right corner of the nearest positioned container (card images)
+
+  @example
+  {% render 'ec-wishlist-button', product: card_product, style: 'icon', corner: true %}
+{% enddoc %}
+{%- liquid
+  assign look = style | default: options.style | default: 'icon'
+  assign size = 'md'
+  if look == 'button'
+    assign size = options.size | default: 'lg'
+  endif
+  assign label_save = options.label_save | default: 'Save'
+  assign label_saved = options.label_saved | default: 'Saved'
+-%}
+{%- render 'ec-core' -%}
+{{ 'ec-wishlist.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'ec-wishlist.js' | asset_url }}" type="module"></script>
+
+<ec-wishlist-button
+  class="ec ec-wl"
+  handle="{{ product.handle }}"
+  data-style="{{ look }}"
+  data-size="{{ size }}"
+  data-product-title="{{ product.title | escape }}"
+  data-label-save="{{ label_save | escape }}"
+  data-label-saved="{{ label_saved | escape }}"
+  {% if corner %}
+    data-position="corner"
+  {% endif %}
+  {% if options.color_heart != blank %}
+    style="--ec-heart-override: {{ options.color_heart }};"
+  {% endif %}
+>
+  <button
+    type="button"
+    class="ec-wl__button"
+    aria-pressed="false"
+    {% if look == 'icon' %}
+      aria-label="{{ label_save | escape }}: {{ product.title | escape }}"
+    {% endif %}
+  >
+    <span class="ec-wl__heart" aria-hidden="true">
+      <svg class="ec-wl__fill" viewBox="0 0 20 20" focusable="false"><path d="M10 17.2s-6.7-4.2-6.7-9.1A3.8 3.8 0 0 1 10 5.9a3.8 3.8 0 0 1 6.7 2.2c0 4.9-6.7 9.1-6.7 9.1Z" /></svg>
+      <svg class="ec-wl__outline" viewBox="0 0 20 20" focusable="false"><path d="M10 17.2s-6.7-4.2-6.7-9.1A3.8 3.8 0 0 1 10 5.9a3.8 3.8 0 0 1 6.7 2.2c0 4.9-6.7 9.1-6.7 9.1Z" /></svg>
+    </span>
+    {%- if look == 'button' -%}
+      {%- comment -%} Both labels sit unseen in the same cell, so the button is always as wide as the longer one and never resizes when the label changes. {%- endcomment -%}
+      <span class="ec-wl__label">
+        <span class="ec-wl__sizer" aria-hidden="true">{{ label_save }}</span>
+        <span class="ec-wl__sizer" aria-hidden="true">{{ label_saved }}</span>
+        <span data-ec-wl-text>{{ label_save }}</span>
+      </span>
+    {%- endif -%}
+  </button>
+</ec-wishlist-button>

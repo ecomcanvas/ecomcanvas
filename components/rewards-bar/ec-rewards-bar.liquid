@@ -1,0 +1,195 @@
+{% doc %}
+  Renders the ecomcanvas rewards bar: progress toward free shipping and gift
+  tiers, already at the right fill and message before JavaScript loads.
+
+  Tiers come from blocks of type "tier" (settings: threshold, reward), listed
+  lowest threshold first. Thresholds are in the store's currency.
+
+  @param {object} blocks - section.blocks; blocks of type "tier" become tiers
+  @param {object} [options] - Section settings (message templates, burst)
+  @param {number} [subtotal] - Cart subtotal in cents; defaults to cart.items_subtotal_price
+  @param {string} [id] - Unique id for this instance, such as section.id
+
+  @example
+  {% render 'ec-rewards-bar', blocks: section.blocks, options: section.settings, id: section.id %}
+{% enddoc %}
+{%- liquid
+  assign current = subtotal | default: cart.items_subtotal_price | default: 0
+  assign uid = id | default: 'rewards' | prepend: 'ec-rb-'
+  assign label_start = options.label_start | default: 'Spend [amount] to unlock [reward]'
+  assign label_progress = options.label_progress | default: '[amount] away from [reward]'
+  assign label_done = options.label_done | default: 'You’ve unlocked [reward]'
+  assign label_unlocked = options.label_unlocked | default: 'Unlocked [reward]'
+
+  assign tier_count = 0
+  assign max_cents = 0
+  for block in blocks
+    if block.type == 'tier'
+      assign tier_count = tier_count | plus: 1
+      assign cents = block.settings.threshold | times: 100 | round
+      if cents > max_cents
+        assign max_cents = cents
+      endif
+    endif
+  endfor
+
+  assign progress = 0
+  if max_cents > 0
+    assign progress = current | times: 1.0 | divided_by: max_cents | at_most: 1 | round: 4
+  endif
+
+  assign all_rewards = ''
+  assign last_index = tier_count | minus: 1
+  assign index = 0
+  for block in blocks
+    if block.type == 'tier'
+      if index > 0
+        if index == last_index
+          assign all_rewards = all_rewards | append: ' and '
+        else
+          assign all_rewards = all_rewards | append: ', '
+        endif
+      endif
+      assign all_rewards = all_rewards | append: block.settings.reward
+      assign index = index | plus: 1
+    endif
+  endfor
+
+  assign next_reward = ''
+  assign next_remaining = 0
+  assign next_index = -1
+  assign index = 0
+  for block in blocks
+    if block.type == 'tier'
+      assign cents = block.settings.threshold | times: 100 | round
+      if next_index == -1 and current < cents
+        assign next_index = index
+        assign next_reward = block.settings.reward | escape
+        assign next_remaining = cents | minus: current
+      endif
+      assign index = index | plus: 1
+    endif
+  endfor
+-%}
+{%- if tier_count > 0 -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-rewards-bar.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'ec-rewards-bar.js' | asset_url }}" type="module"></script>
+
+  <ec-rewards-bar
+    class="ec ec-rb"
+    subtotal="{{ current }}"
+    {% if next_index == -1 %}
+      data-complete
+    {% endif %}
+    style="--ec-rb-progress: {{ progress }};"
+    data-label-start="{{ label_start | escape }}"
+    data-label-progress="{{ label_progress | escape }}"
+    data-label-done="{{ label_done | escape }}"
+    data-label-unlocked="{{ label_unlocked | escape }}"
+    {% if options.burst %}
+      burst
+    {% endif %}
+  >
+    <div class="ec-rb__messages" id="{{ uid }}-label">
+      {%- comment -%} Every message the bar can show, invisible, so the space is always tall enough {%- endcomment -%}
+      {%- assign first_reward = '' -%}
+      {%- assign first_cents = 0 -%}
+      {%- for block in blocks -%}
+        {%- if block.type == 'tier' -%}
+          {%- assign cents = block.settings.threshold | times: 100 | round -%}
+          {%- if first_reward == blank -%}
+            {%- assign first_reward = block.settings.reward | escape -%}
+            {%- assign first_cents = cents -%}
+          {%- endif -%}
+          {%- capture sizer_amount -%}<span class="ec-rb__amount">{{ cents | minus: 1 | money_without_trailing_zeros }}</span>{%- endcapture -%}
+          {%- assign sizer_reward = block.settings.reward | escape -%}
+          <p class="ec-rb__message ec-rb__sizer" aria-hidden="true">
+            {{- label_progress | escape | replace: '[reward]', sizer_reward | replace: '[amount]', sizer_amount -}}
+          </p>
+        {%- endif -%}
+      {%- endfor -%}
+      {%- capture sizer_amount -%}<span class="ec-rb__amount">{{ first_cents | money_without_trailing_zeros }}</span>{%- endcapture -%}
+      <p class="ec-rb__message ec-rb__sizer" aria-hidden="true">
+        {{- label_start | escape | replace: '[reward]', first_reward | replace: '[amount]', sizer_amount -}}
+      </p>
+      <p class="ec-rb__message ec-rb__sizer" data-key="done" aria-hidden="true">
+        {{- label_done | replace: '[reward]', all_rewards | escape -}}
+      </p>
+      {%- if next_index >= 0 -%}
+        {%- capture amount -%}<span class="ec-rb__amount" data-ec-num>{{ next_remaining | money_without_trailing_zeros }}</span>{%- endcapture -%}
+        {%- if current <= 0 -%}
+          <p class="ec-rb__message" data-key="start">
+            {{- label_start | escape | replace: '[reward]', next_reward | replace: '[amount]', amount -}}
+          </p>
+        {%- else -%}
+          <p class="ec-rb__message" data-key="progress-{{ next_index }}">
+            {{- label_progress | escape | replace: '[reward]', next_reward | replace: '[amount]', amount -}}
+          </p>
+        {%- endif -%}
+      {%- else -%}
+        <p class="ec-rb__message" data-key="done">{{ label_done | replace: '[reward]', all_rewards | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    <div class="ec-rb__rail">
+      <div
+        class="ec-rb__track"
+        role="progressbar"
+        aria-labelledby="{{ uid }}-label"
+        aria-valuemin="0"
+        aria-valuemax="{{ max_cents }}"
+        aria-valuenow="{{ current | at_most: max_cents }}"
+      >
+        <span class="ec-rb__fill"></span>
+      </div>
+      <span class="ec-rb__ring" aria-hidden="true"></span>
+      {%- assign index = 0 -%}
+      {%- for block in blocks -%}
+        {%- if block.type == 'tier' -%}
+          {%- liquid
+            assign cents = block.settings.threshold | times: 100 | round
+            assign at = cents | times: 100.0 | divided_by: max_cents | round: 2
+          -%}
+          <span
+            class="ec-rb__marker"
+            data-tier="{{ index }}"
+            {% if block.settings.icon != blank and block.settings.icon != 'none' %}
+              data-icon="{{ block.settings.icon }}"
+            {% endif %}
+            style="--_at: {{ at }}%;"
+            {% if current >= cents %}
+              data-reached
+            {% endif %}
+            aria-hidden="true"
+            {{ block.shopify_attributes }}
+          >
+{%- case block.settings.icon -%}
+              {%- when 'truck' -%}
+                <svg class="ec-rb__icon" viewBox="0 0 16 16" focusable="false"><path fill-rule="evenodd" d="M1 4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7H1V4Zm10 2h2.1a1 1 0 0 1 .76.35l1.9 2.2a1 1 0 0 1 .24.65V11h-5V6Zm.9 1v1.6h2.5l-1.4-1.6h-1.1Z" /><circle cx="4.25" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /></svg>
+              {%- when 'gift' -%}
+                <svg class="ec-rb__icon" viewBox="0 0 16 16" focusable="false"><path d="M2 8.25h5.1V14H3a1 1 0 0 1-1-1V8.25Zm6.9 0H14V13a1 1 0 0 1-1 1H8.9V8.25ZM1.25 5.6a.6.6 0 0 1 .6-.6h5.25v2.4H1.85a.6.6 0 0 1-.6-.6V5.6Zm7.65-.6h5.25a.6.6 0 0 1 .6.6v1.2a.6.6 0 0 1-.6.6H8.9V5Z" /><path d="M7.4 4.55C6.5 2.5 4.1 1.9 3.75 3.15c-.3 1.05 1.2 1.4 3.65 1.4Zm1.2 0c.9-2.05 3.3-2.65 3.65-1.4.3 1.05-1.2 1.4-3.65 1.4Z" /></svg>
+              {%- when 'tag' -%}
+                <svg class="ec-rb__icon" viewBox="0 0 16 16" focusable="false"><path fill-rule="evenodd" d="M1.5 2.5a1 1 0 0 1 1-1h5.1a1 1 0 0 1 .7.3l6.2 6.2a1 1 0 0 1 0 1.4l-5.1 5.1a1 1 0 0 1-1.4 0L1.8 8.3a1 1 0 0 1-.3-.7V2.5Zm3.7 1.4a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z" /></svg>
+            {%- endcase -%}
+            <svg class="ec-rb__tick" viewBox="0 0 16 16" focusable="false"><path pathLength="1" d="M4 8.3l2.6 2.6L12 5.5" /></svg>
+          </span>
+          {%- assign index = index | plus: 1 -%}
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+
+    <script type="application/json" data-ec-tiers>
+      [
+        {%- assign first = true -%}
+        {%- for block in blocks -%}
+          {%- if block.type == 'tier' -%}
+            {%- unless first -%},{%- endunless -%}
+            { "threshold": {{ block.settings.threshold | times: 100 | round }}, "reward": {{ block.settings.reward | json }} }
+            {%- assign first = false -%}
+          {%- endif -%}
+        {%- endfor -%}
+      ]
+    </script>
+  </ec-rewards-bar>
+{%- endif -%}

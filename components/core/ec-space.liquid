@@ -1,0 +1,28 @@
+{% doc %}
+  A block's Space above and Space below settings. Components have no outside
+  margin, because the theme spaces its own blocks; this adds to that when a
+  merchant asks for more. At 0 (the default) it prints nothing.
+
+  The space goes on the wrapper Shopify puts around every theme block, as
+  padding: margins would collapse into a neighbour's in some themes and not
+  in others. A block with nothing to show (no product, hidden by its script,
+  a closed EC Back in stock) takes no space.
+
+  @param {string} id - block.id
+  @param {number} [above] - px
+  @param {number} [below] - px
+
+  @example
+  {% render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below %}
+{% enddoc %}
+{%- liquid
+  assign above = above | default: 0
+  assign below = below | default: 0
+-%}
+{%- if above > 0 or below > 0 -%}
+  {%- style -%}
+    #shopify-block-{{ id }}:has(> :not(style, link, script, [hidden], ec-notify:not([data-open]))) {
+      padding-block: {{ above }}px {{ below }}px;
+    }
+  {%- endstyle -%}
+{%- endif -%}

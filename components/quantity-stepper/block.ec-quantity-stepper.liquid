@@ -1,0 +1,97 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- assign product = block.settings.product | default: ec_closest_product -%}
+{%- render 'ec-quantity-stepper', product: product, options: block.settings, id: block.id -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Quantity",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "header",
+      "content": "Labels"
+    },
+    {
+      "type": "text",
+      "id": "label_quantity",
+      "label": "Quantity (screen readers)",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "label_decrease",
+      "label": "Decrease button (screen readers)",
+      "default": "Decrease quantity"
+    },
+    {
+      "type": "text",
+      "id": "label_increase",
+      "label": "Increase button (screen readers)",
+      "default": "Increase quantity"
+    },
+    {
+      "type": "text",
+      "id": "label_max_stock",
+      "label": "Limit reached: stock",
+      "default": "Only [count] left",
+      "info": "[count] is replaced with the number available."
+    },
+    {
+      "type": "text",
+      "id": "label_max_rule",
+      "label": "Limit reached: quantity rule",
+      "default": "Max [count] per order",
+      "info": "[count] is replaced with the maximum per order."
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "select",
+      "id": "size",
+      "label": "Size",
+      "options": [
+        { "value": "sm", "label": "Small" },
+        { "value": "md", "label": "Medium" },
+        { "value": "lg", "label": "Large" }
+      ],
+      "default": "lg",
+      "info": "Match the add to cart button's size to line them up."
+    },
+    {
+      "type": "checkbox",
+      "id": "custom_radius",
+      "label": "Custom corner radius",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 8,
+      "visible_if": "{{ block.settings.custom_radius }}"
+    },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [
+    {
+      "name": "EC Quantity"
+    }
+  ]
+}
+{% endschema %}

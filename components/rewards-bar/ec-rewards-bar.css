@@ -1,0 +1,270 @@
+/*
+ * <ec-rewards-bar>
+ * Message above, rail below (the label → control rhythm every component
+ * uses). The fill is one element scaled on X; markers sit on the rail at
+ * each tier's threshold. Tokens and motion from ec-tokens.css (SYSTEM.md).
+ *
+ * The signature moment: as the fill reaches a tier, it knocks that tier's
+ * bead over like a coin. The icon side turns away, the tick side comes
+ * round and draws its tick, and a ring opens out from it once. Scale and
+ * opacity only; reduced motion just changes the marker.
+ */
+
+ec-rewards-bar {
+  display: block;
+  width: 100%;
+  --ec-rb-progress: 0;
+}
+
+.ec-rb {
+  --_track: 6px;
+  /* Big enough for a 14px icon to read; dots shrink from this */
+  --_marker: 22px;
+}
+
+/* ----------------------------------------------------------- message */
+
+/* Messages share one grid cell and sit on its bottom edge, right above the
+   rail. Liquid also renders every message the bar can show, invisibly, in
+   that same cell (.ec-rb__sizer), so the cell is always as tall as the
+   tallest of them at whatever width the bar has. Going from a one-line
+   message to a two-line one never moves anything. */
+.ec-rb__messages {
+  display: grid;
+  align-items: end;
+  margin-bottom: var(--ec-label-gap);
+}
+.ec-rb__sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+.ec-rb__message {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: var(--ec-font-label);
+  line-height: var(--ec-leading-ui);
+  text-wrap: balance;
+}
+.ec-rb__amount {
+  display: inline-flex;
+  font-weight: var(--ec-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------- rail */
+
+/* The rail is as tall as a marker, so markers never stick out of the
+   component's box; the track runs through its middle. */
+.ec-rb__rail {
+  position: relative;
+  height: var(--_marker);
+}
+
+.ec-rb__track {
+  position: absolute;
+  inset: calc((var(--_marker) - var(--_track)) / 2) 0;
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-fill-hover);
+  overflow: hidden;
+}
+
+.ec-rb__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ec-palette-cobalt);
+  /* Slides in from the left rather than stretching: a stretched fill
+     squashes its rounded end flat at small amounts. The track clips it. */
+  transform: translateX(calc((var(--ec-rb-progress) - 1) * 100%));
+  transition:
+    transform var(--ec-dur-panel) var(--ec-ease-out),
+    background-color var(--ec-dur-enter) var(--ec-ease-out);
+}
+
+/* ----------------------------------------------------------- markers */
+
+/* One element per tier. Not reached: a small dot on the track. Reached: it
+   grows into a node with a tick, ringed in the background colour so it reads
+   as a stop on the fill rather than part of it. The script flips
+   data-reached at the moment the eased fill actually arrives. */
+.ec-rb__marker {
+  position: absolute;
+  top: 50%;
+  /* Centred on its threshold, but kept inside the rail at either end */
+  left: clamp(calc(var(--_marker) / 2), var(--_at), calc(100% - var(--_marker) / 2));
+  display: grid;
+  place-items: center;
+  width: var(--_marker);
+  height: var(--_marker);
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-disabled-fg);
+  /* translate, not transform: individual transforms apply translate before
+     scale, so the centring offset isn't shrunk along with the dot. */
+  translate: -50% -50%;
+  scale: 0.32;
+  transition:
+    scale var(--ec-dur-enter) var(--ec-ease-spring),
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    box-shadow var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* With an icon: a full-size bead on the track showing what's ahead */
+.ec-rb__marker[data-icon] {
+  scale: 1;
+  background: var(--ec-color-bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ec-color-line-strong),
+    0 0 0 2px var(--ec-color-bg);
+}
+.ec-rb__marker[data-reached] {
+  scale: 1;
+  background: var(--ec-palette-cobalt);
+  box-shadow: 0 0 0 2px var(--ec-color-bg);
+}
+
+.ec-rb__marker > svg {
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 14px;
+  transition: opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-rb__marker path,
+.ec-rb__marker circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Tier icon: until reached. Solid glyphs: at this size a filled
+   silhouette reads, a thin outline is mostly anti-aliasing. 70% of the text
+   colour keeps it quieter than a reached node. */
+.ec-rb__marker > svg.ec-rb__icon {
+  width: 12px;
+  height: 12px;
+  color: color-mix(in oklch, var(--ec-color-fg) 70%, var(--ec-color-bg));
+}
+.ec-rb__icon :is(path, circle) {
+  fill: currentColor;
+  stroke: none;
+}
+/* The truck's wheels are cut from its body by a ring of the bead colour */
+.ec-rb__icon circle {
+  stroke: var(--ec-color-bg);
+  stroke-width: 1.1;
+  paint-order: stroke;
+}
+.ec-rb__marker[data-reached] .ec-rb__icon {
+  opacity: 0;
+}
+/* Tick: once reached */
+.ec-rb__tick {
+  color: var(--ec-color-accent-fg);
+  opacity: 0;
+}
+.ec-rb__tick path {
+  stroke-width: 2;
+}
+.ec-rb__marker[data-reached] .ec-rb__tick {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------- the moment */
+
+/* The fill knocks an icon bead over like a coin: the script turns it
+   edge-on, the face changes there (icon to tick, outline to solid), and it
+   comes round a little too big and settles. While it turns, the faces swap
+   at once: a cross-fade would show both sides of the coin together. */
+.ec-rb__marker[data-turning] {
+  transition: none;
+}
+.ec-rb__marker[data-turning] > svg {
+  transition: none;
+}
+/* The tick draws itself as the bead lands */
+.ec-rb__tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.ec-rb__marker[data-reached] .ec-rb__tick path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--ec-dur-enter) var(--ec-ease-out) var(--ec-dur-press);
+}
+
+/* ------------------------------------------------------- done state */
+
+/* Every tier reached: the fill and nodes ease to the success colour as the
+   fill arrives at the end, and the message gets a tick. */
+.ec-rb[data-complete] .ec-rb__fill,
+.ec-rb[data-complete] .ec-rb__marker[data-reached] {
+  background: var(--ec-color-success);
+}
+.ec-rb__message[data-key='done'] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ec-gap-inline);
+}
+.ec-rb__message[data-key='done']::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: calc((1lh - 14px) / 2);
+  background: var(--ec-color-success);
+  -webkit-mask: var(--_rb-check) center / contain no-repeat;
+  mask: var(--_rb-check) center / contain no-repeat;
+}
+.ec-rb {
+  --_rb-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm3.1 5.2-3.6 4a.8.8 0 0 1-1.2 0l-1.6-1.8a.8.8 0 1 1 1.2-1.1l1 1.1 3-3.3a.8.8 0 0 1 1.2 1.1Z'/%3E%3C/svg%3E");
+}
+
+/* The ring a marker throws as it is reached; played by the script */
+.ec-rb__ring {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--_marker);
+  height: var(--_marker);
+  border-radius: var(--ec-radius-pill);
+  box-shadow: inset 0 0 0 1.5px var(--ec-palette-cobalt);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.ec-rb__burst {
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ec-rb[data-complete] .ec-rb__ring {
+  box-shadow: inset 0 0 0 1.5px var(--ec-color-success);
+}
+.ec-rb[data-complete] .ec-rb__burst i {
+  background: var(--ec-color-success);
+}
+
+.ec-rb__burst i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-accent);
+}
+
+@media (forced-colors: active) {
+  .ec-rb__fill,
+  .ec-rb__marker[data-reached] {
+    background: Highlight;
+  }
+}
+
+/* Right to left: the whole track is mirrored, so the bar fills from the
+   right and the markers keep their places, and each marker's contents are
+   turned back the right way round. */
+.ec-rb__track {
+  scale: var(--ec-dir, 1) 1;
+}
+.ec-rb__marker > * {
+  scale: var(--ec-dir, 1) 1;
+}

@@ -1,0 +1,78 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- assign product = block.settings.product | default: ec_closest_product -%}
+{%- render 'ec-sticky-atc', product: product, options: block.settings, id: block.id -%}
+
+{% schema %}
+{
+  "name": "EC Sticky add to cart",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "paragraph",
+      "content": "Appears at the bottom of the screen once the main add to cart button has scrolled out of view. Place it in the same section as EC Add to cart."
+    },
+    {
+      "type": "header",
+      "content": "Labels"
+    },
+    { "type": "text", "id": "label_add", "label": "Add", "default": "Add to cart" },
+    { "type": "text", "id": "label_added", "label": "Added", "default": "Added" },
+    { "type": "text", "id": "label_sold_out", "label": "Sold out", "default": "Sold out" },
+    { "type": "checkbox", "id": "show_price", "label": "Show price in button", "default": true },
+    {
+      "type": "header",
+      "content": "Behaviour"
+    },
+    {
+      "type": "select",
+      "id": "after_add",
+      "label": "After adding",
+      "options": [
+        { "value": "drawer", "label": "Open cart drawer" },
+        { "value": "stay", "label": "Stay on page" },
+        { "value": "cart-page", "label": "Go to cart page" }
+      ],
+      "default": "drawer"
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button style",
+      "options": [
+        { "value": "primary", "label": "Primary" },
+        { "value": "secondary", "label": "Secondary" },
+        { "value": "outline", "label": "Outline" }
+      ],
+      "default": "primary"
+    },
+    { "type": "checkbox", "id": "custom_radius", "label": "Custom corner radius", "default": false },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 8,
+      "visible_if": "{{ block.settings.custom_radius }}"
+    }
+  ],
+  "presets": [
+    {
+      "name": "EC Sticky add to cart"
+    }
+  ]
+}
+{% endschema %}

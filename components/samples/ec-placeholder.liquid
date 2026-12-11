@@ -1,0 +1,38 @@
+{% doc %}
+  Stands in for a picture the merchant hasn't chosen. In the theme editor it
+  shows a sample photo from the gallery, so a new section looks as it does
+  there; on the live store it shows Shopify's line drawing, so shoppers never
+  see demo photos.
+
+  @param {string} name - A Shopify placeholder name: 'product-N', 'collection-N', 'lifestyle-1', 'lifestyle-2' or 'image'
+  @param {string} [class] - Classes for the picture (include 'ec-ph' to fill its frame)
+  @param {number} [index] - Which sample photo in the editor, from 1 (defaults to the name's number)
+  @param {string} [kind] - Which sample set in the editor (see ec-sample); defaults from the name
+
+  @example
+  {% render 'ec-placeholder', name: 'product-2', class: 'ec-ph' %}
+{% enddoc %}
+{%- if request.design_mode -%}
+  {%- liquid
+    assign kind_override = kind
+    assign kind = 'photo'
+    if name contains 'product'
+      assign kind = 'product'
+    elsif name contains 'collection'
+      assign kind = 'collection'
+    endif
+    if kind_override
+      assign kind = kind_override
+    endif
+    assign number = name | split: '-' | last | plus: 0
+    if name == 'image'
+      assign number = 3
+    endif
+    if index
+      assign number = index
+    endif
+    render 'ec-sample', kind: kind, index: number, field: 'image', class: class
+  -%}
+{%- else -%}
+  {{ name | placeholder_svg_tag: class }}
+{%- endif -%}

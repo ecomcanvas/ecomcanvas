@@ -1,0 +1,701 @@
+/*
+ * <ec-cart-drawer>
+ * A side panel on desktop, a bottom sheet on phones (≤ 640px). The dialog
+ * covers the viewport and is transparent; the scrim and panel inside it are
+ * what move. Spacing, type and motion from ec-tokens.css (SYSTEM.md).
+ */
+
+ec-cart-drawer {
+  display: contents;
+}
+
+/* ------------------------------------------------------------ dialog */
+
+.ec-cd__dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ec-color-fg);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.ec-cd__dialog:not([open]) {
+  display: none;
+}
+.ec-cd__dialog::backdrop {
+  background: transparent;
+}
+
+.ec-cd__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ec-scrim);
+}
+
+/* ------------------------------------------------------------- panel */
+
+.ec-cd__panel {
+  --_pad: var(--ec-space-5);
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  background: var(--ec-color-bg);
+  color: var(--ec-color-fg);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 6%, transparent);
+  will-change: transform;
+}
+
+@media (max-width: 640px) {
+  .ec-cd__panel {
+    --_pad: var(--ec-space-4);
+    top: auto;
+    inset-inline-start: 0;
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 16px 16px 0 0;
+    box-shadow: none;
+  }
+}
+
+/* -------------------------------------------------------------- head */
+
+.ec-cd__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-3);
+  min-height: 64px;
+  padding-block: 0;
+  padding-inline: var(--_pad) calc(var(--_pad) - 10px);
+  border-bottom: var(--ec-border-width) solid var(--ec-color-line);
+  flex: none;
+}
+.ec-cd__grab {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ec-cd__head {
+    min-height: 60px;
+    padding-top: 10px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .ec-cd__grab {
+    display: block;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: var(--ec-radius-pill);
+    background: var(--ec-color-line-strong);
+    transform: translateX(-50%);
+  }
+}
+
+.ec-cd__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ec-space-2);
+  margin: 0;
+  font-size: var(--ec-font-title);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-track-title);
+  line-height: var(--ec-leading-ui);
+}
+.ec-cd__count {
+  display: inline-flex;
+  font-size: var(--ec-font-label);
+  font-weight: var(--ec-weight-regular);
+  color: var(--ec-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ec-cd__close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ec-icon-button);
+  height: var(--ec-icon-button);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+/* 44px hit area around the 40px circle */
+.ec-cd__close::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+.ec-cd__close svg {
+  width: var(--ec-icon-size);
+  height: var(--ec-icon-size);
+}
+.ec-cd__close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cd__close:hover {
+    background: var(--ec-color-fill-hover);
+  }
+}
+
+/* -------------------------------------------------------------- body */
+
+.ec-cd__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--_pad);
+}
+@media (max-width: 640px) {
+  /* The sheet is as tall as its content; an empty cart still has presence */
+  .ec-cd[data-empty] .ec-cd__body {
+    min-height: 300px;
+  }
+}
+
+.ec-cd__rewards {
+  padding: var(--ec-space-4) 0;
+  border-bottom: var(--ec-border-width) solid var(--ec-color-line);
+}
+
+.ec-cd__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each line is a one-row grid so it can open and close its own height
+   (grid-template-rows 0fr ↔ 1fr) without measuring. */
+.ec-cd__line {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.ec-cd__line + .ec-cd__line .ec-cd__line-inner {
+  border-top: var(--ec-border-width) solid var(--ec-color-line);
+}
+
+.ec-cd__line-inner {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'media info price'
+    'media actions actions'
+    'media note note';
+  column-gap: var(--ec-space-4);
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--ec-space-4) 0;
+  transition: background-color var(--ec-dur-highlight) var(--ec-ease-out);
+}
+.ec-cd__line[data-new] .ec-cd__line-inner {
+  background: linear-gradient(to right, var(--ec-color-fill), transparent 70%);
+  transition-duration: 0ms;
+}
+
+.ec-cd__media {
+  grid-area: media;
+  align-self: start;
+  display: block;
+  width: 64px;
+  aspect-ratio: 4 / 5;
+  border-radius: min(var(--ec-radius), 8px);
+  overflow: hidden;
+  background: var(--ec-color-fill);
+}
+.ec-cd__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The landing: a copy of a line's picture that flies from the button that
+   added it. It sits in the dialog, above the panel, because the panel and
+   its list clip. Placed and moved by the script; transform and opacity only. */
+.ec-cd__flyer {
+  position: fixed;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+  will-change: transform;
+}
+.ec-cd__flyer-tile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: min(var(--ec-radius), 8px);
+  overflow: hidden;
+  background: var(--ec-color-fill);
+  will-change: transform, opacity;
+}
+.ec-cd__flyer-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ec-cd__info {
+  grid-area: info;
+  min-width: 0;
+}
+.ec-cd__name {
+  display: block;
+  color: inherit;
+  font-size: var(--ec-font-text);
+  font-weight: var(--ec-weight-medium);
+  line-height: var(--ec-leading-ui);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cd__name:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--ec-underline-offset);
+    text-decoration-thickness: 1px;
+  }
+}
+.ec-cd__variant {
+  margin: 2px 0 0;
+  font-size: var(--ec-font-note);
+  line-height: var(--ec-leading-ui);
+  color: var(--ec-color-muted);
+}
+
+/* A free gift is one per order: no quantity control */
+.ec-cd__line[data-gift] ec-quantity-stepper {
+  display: none;
+}
+.ec-cd__details:empty {
+  display: none;
+}
+.ec-cd__property,
+.ec-cd__saving {
+  margin: 2px 0 0;
+  font-size: var(--ec-font-note);
+  line-height: var(--ec-leading-ui);
+  color: var(--ec-color-muted);
+  overflow-wrap: anywhere;
+}
+.ec-cd__saving {
+  color: var(--ec-color-success);
+}
+
+.ec-cd__price {
+  grid-area: price;
+  display: inline-flex;
+  justify-content: flex-end;
+  font-size: var(--ec-font-text);
+  line-height: var(--ec-leading-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: opacity var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* Waiting on the server: the price is the number that will change */
+.ec-cd__line[data-pending] .ec-cd__price {
+  opacity: 0.45;
+}
+
+.ec-cd__actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-4);
+  margin-top: var(--ec-space-3);
+}
+
+.ec-cd__remove {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ec-color-muted);
+  font: inherit;
+  font-size: var(--ec-font-note);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: var(--ec-underline-offset);
+  text-decoration-thickness: 1px;
+  transition:
+    color var(--ec-dur-hover) var(--ec-ease-out),
+    text-decoration-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* 44px tall hit area */
+.ec-cd__remove::after {
+  content: '';
+  position: absolute;
+  inset: -14px -8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cd__remove:hover {
+    color: var(--ec-color-fg);
+    text-decoration-color: currentColor;
+  }
+}
+
+.ec-cd__line-note {
+  grid-area: note;
+}
+
+/* ------------------------------------------------------------- undo */
+
+/* Where a removed line was: what went, and a way to bring it back. The
+   hairline along the bottom drains as the time to change your mind runs
+   out. Opens and closes like a line. */
+.ec-cd__undo {
+  position: relative;
+  z-index: 1; /* above the empty state, which covers the drawer's body */
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.ec-cd__undo[hidden] {
+  display: none;
+}
+.ec-cd__undo-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-4);
+  min-height: 0;
+  overflow: hidden;
+}
+/* The padding is on the text, not the row, so the row can close to nothing. */
+.ec-cd__undo-text {
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--ec-space-3);
+  overflow: hidden;
+  font-size: var(--ec-font-note);
+  line-height: var(--ec-leading-ui);
+  color: var(--ec-color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ec-cd__undo-button {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ec-font-note);
+  font-weight: var(--ec-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--ec-color-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--ec-underline-offset);
+  cursor: pointer;
+  transition: text-decoration-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* 44px tall hit area */
+.ec-cd__undo-button::after {
+  content: '';
+  position: absolute;
+  inset: -14px -8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cd__undo-button:hover {
+    text-decoration-color: currentColor;
+  }
+}
+.ec-cd__undo-button[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+.ec-cd__undo-time {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--ec-border-width);
+  background: var(--ec-color-line-strong);
+  transform-origin: left;
+}
+.ec-cd__undo-time:dir(rtl) {
+  transform-origin: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ec-cd__undo-time {
+    visibility: hidden;
+  }
+}
+
+/* ------------------------------------------------------------ empty */
+
+/* Sits over the body rather than in its flow, so lines leaving and the
+   empty state arriving never push each other around. */
+.ec-cd__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ec-space-6) var(--_pad);
+  text-align: center;
+}
+.ec-cd__empty[hidden] {
+  display: none;
+}
+.ec-cd__empty-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--ec-space-4);
+  color: var(--ec-color-muted);
+}
+.ec-cd__empty-icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ec-cd__empty-title {
+  margin: 0;
+  font-size: var(--ec-font-title);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-track-title);
+}
+.ec-cd__empty-text {
+  margin: var(--ec-space-1) 0 var(--ec-space-5);
+  font-size: var(--ec-font-label);
+  color: var(--ec-color-muted);
+  text-wrap: balance;
+}
+.ec-cd__empty-link {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--ec-control-height);
+  padding: 0 var(--ec-control-padding);
+  border-radius: var(--ec-radius-control);
+  background: var(--ec-color-fill);
+  color: var(--ec-color-fg);
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cd__empty-link:hover {
+    background: var(--ec-color-fill-hover);
+  }
+}
+
+/* ------------------------------------------------------------- foot */
+
+.ec-cd__foot {
+  flex: none;
+  padding: var(--ec-space-4) var(--_pad) calc(var(--_pad) + env(safe-area-inset-bottom));
+  border-top: var(--ec-border-width) solid var(--ec-color-line);
+}
+.ec-cd__foot[hidden] {
+  display: none;
+}
+/* Extras (gift wrap, discount code, shipping estimate, note): quiet rows
+   that scroll with the lines, so the pinned footer is only the subtotal and
+   Check out. Each row is 40px with a hairline above it. */
+.ec-cd__extras {
+  padding-bottom: var(--ec-space-4);
+}
+.ec-cd__extras[hidden] {
+  display: none;
+}
+.ec-cd__extras > * {
+  border-top: var(--ec-border-width) solid var(--ec-color-line);
+}
+.ec-cd__extras > :is(ec-discount-code, ec-shipping-estimate) > details {
+  border-bottom: 0;
+}
+.ec-cd__note {
+  margin: 0;
+}
+.ec-cd__note-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  min-height: 44px;
+  font-size: var(--ec-font-label);
+  cursor: pointer;
+  list-style: none;
+}
+.ec-cd__note-summary::-webkit-details-marker {
+  display: none;
+}
+.ec-cd__note-status {
+  display: inline-grid;
+  margin-inline-start: auto;
+  font-size: var(--ec-font-note);
+  color: var(--ec-color-muted);
+}
+.ec-cd__note-status > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.ec-cd__note-icon {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  color: var(--ec-color-muted);
+}
+.ec-cd__note-icon::before,
+.ec-cd__note-icon::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 0.75px) 0 auto;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.ec-cd__note-icon::after {
+  rotate: 90deg;
+  transition: scale var(--ec-dur-enter) var(--ec-ease-out);
+}
+.ec-cd__note[open] .ec-cd__note-icon::after {
+  scale: 0 1;
+}
+.ec-cd__note-body {
+  padding-bottom: var(--ec-space-3);
+}
+.ec-cd__note-input {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--ec-space-2) var(--ec-space-3);
+  border: var(--ec-border-width) solid var(--ec-color-line);
+  border-radius: var(--ec-radius-textarea);
+  background: var(--ec-color-bg);
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, var(--ec-font-label)); /* no iOS zoom */
+  line-height: var(--ec-leading-ui);
+  resize: vertical;
+  transition: border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-cd__note-input:focus-visible {
+  outline: var(--ec-focus-ring);
+  outline-offset: 2px;
+}
+.ec-cd__note-input::placeholder {
+  color: var(--ec-color-muted);
+}
+
+.ec-cd__subtotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ec-space-4);
+  font-size: var(--ec-font-text);
+  font-weight: var(--ec-weight-medium);
+}
+.ec-cd__subtotal-amount {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.ec-cd__tax {
+  margin: var(--ec-space-1) 0 var(--ec-space-4);
+  font-size: var(--ec-font-note);
+  color: var(--ec-color-muted);
+}
+.ec-cd__checkout-form {
+  margin: 0;
+}
+
+/* Same metrics as the add to cart button at the same size */
+.ec-cd__checkout {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--ec-control-height);
+  margin: 0;
+  padding: 0 var(--ec-control-padding);
+  border: 0;
+  border-radius: var(--ec-radius-control);
+  background: var(--ec-color-accent);
+  color: var(--ec-color-accent-fg);
+  font: inherit;
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-control-track);
+  cursor: pointer;
+  transition:
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cd__checkout:hover {
+    background: var(--ec-color-accent-hover);
+  }
+}
+
+@media (forced-colors: active) {
+  .ec-cd__panel {
+    border-inline-start: 1px solid CanvasText;
+  }
+}
+
+/* EC Gift wrap and EC Gift message, each a row of its own */
+.ec-cd__gift {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  padding-block: var(--ec-space-2);
+}
+
+/* The Terms checkbox block sits between the note under the subtotal and Check out */
+.ec-cd__terms {
+  margin-bottom: var(--ec-space-3);
+}
+
+/* An uploaded file's name on a line: a quiet link that wraps anywhere if it's long. */
+.ec-cd__file {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ec-color-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--ec-underline-offset);
+  overflow-wrap: anywhere;
+}
+
+/* 24px to tap (WCAG), and no more: it sits right above the price */
+.ec-cd__name {
+  position: relative;
+}
+.ec-cd__name::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 24px) / 2));
+}

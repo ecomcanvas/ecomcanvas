@@ -1,0 +1,135 @@
+{% doc %}
+  Renders the ecomcanvas product options: extra fields on a product (an
+  engraving with a live preview, a gift note, a finish, a date) saved to the cart line as line
+  item properties, which show in the cart, at checkout and on the order.
+  Fields are listed one per line, per product (multi-line text metafield
+  custom.options) or in the block. They cannot change the price.
+
+  @param {product} [product] - The product
+  @param {object} [options] - Block or section settings
+  @param {string} [id] - Unique id for this instance, such as block.id
+  @param {string} [form_id] - The add to cart form's id, for use without JavaScript
+
+  @example
+  {% render 'ec-product-options', product: product, options: block.settings, id: block.id %}
+{% enddoc %}
+{%- liquid
+  assign uid = id | default: product.id | prepend: 'ec-po-'
+  assign lines = product.metafields.custom.options.value | default: options.fields
+  assign rows = lines | newline_to_br | strip_newlines | split: '<br />'
+  assign label_optional = options.label_optional | default: 'optional'
+  assign count = 0
+  for row in rows
+    assign name = row | split: '|' | first | strip
+    if name != blank
+      assign count = count | plus: 1
+    endif
+  endfor
+-%}
+{%- if count > 0 -%}
+  {%- render 'ec-core' -%}
+  {{ 'ec-product-options.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'ec-product-options.js' | asset_url }}" type="module"></script>
+
+  <ec-product-options
+    class="ec ec-po"
+    data-label-required="{{ options.label_required | default: 'Fill in [field]' | escape }}"
+    data-label-choose="{{ options.label_choose | default: 'Choose [field]' | escape }}"
+    data-label-tick="{{ options.label_tick | default: 'Tick “[field]”' | escape }}"
+    data-label-missing="{{ options.label_missing | default: 'Still needed: [fields]' | escape }}"
+    data-label-left="{{ options.label_left | default: '[count] left' | escape }}"
+  >
+    {%- for row in rows -%}
+      {%- liquid
+        assign parts = row | split: '|'
+        assign name = parts[0] | strip
+        assign type = parts[1] | strip | downcase | default: 'text'
+        assign detail = parts[2] | strip
+        assign need = parts[3] | strip | downcase
+        assign required = false
+        if need == 'required'
+          assign required = true
+        endif
+        assign field_id = uid | append: '-' | append: forloop.index
+        assign limit = detail | plus: 0
+        assign choices = detail | split: ','
+      -%}
+      {%- if name != blank -%}
+        {%- capture attrs -%}
+          name="properties[{{ name | escape }}]"
+          {% if form_id != blank %}form="{{ form_id }}"{% endif %}
+          {% if required %}required aria-required="true"{% endif %}
+          aria-describedby="{{ field_id }}-note"
+        {%- endcapture -%}
+        {%- capture label_text -%}
+          <span>{{ name | escape }}</span>
+          {%- unless required -%}
+            {%- unless type == 'checkbox' -%}<span class="ec-po__optional">{{ label_optional }}</span>{%- endunless -%}
+          {%- endunless -%}
+        {%- endcapture -%}
+
+        <div class="ec-po__field" data-type="{{ type }}" data-name="{{ name | escape }}">
+          {%- case type -%}
+            {%- when 'textarea' -%}
+              <div class="ec-po__label-row">
+                <label class="ec-po__label" for="{{ field_id }}">{{ label_text }}</label>
+                {%- if limit > 0 -%}<span class="ec-po__count" data-ec-po-count aria-hidden="true"></span>{%- endif -%}
+              </div>
+              <textarea class="ec-input ec-po__textarea" id="{{ field_id }}" rows="3" {% if limit > 0 %}maxlength="{{ limit }}"{% endif %} {{ attrs }}></textarea>
+            {%- when 'select' -%}
+              <label class="ec-po__label" for="{{ field_id }}">{{ label_text }}</label>
+              <select class="ec-input ec-po__select" id="{{ field_id }}" {{ attrs }}>
+                <option value="">{{ options.label_select | default: 'Choose' }}</option>
+                {%- for choice in choices -%}
+                  {%- assign value = choice | strip -%}
+                  {%- if value != blank -%}<option value="{{ value | escape }}">{{ value | escape }}</option>{%- endif -%}
+                {%- endfor -%}
+              </select>
+            {%- when 'choice' -%}
+              <fieldset class="ec-po__choices" aria-describedby="{{ field_id }}-note">
+                <legend class="ec-po__label">{{ label_text }}</legend>
+                <div class="ec-po__pills">
+                  {%- for choice in choices -%}
+                    {%- assign value = choice | strip -%}
+                    {%- if value != blank -%}
+                      <label class="ec-po__pill">
+                        <input class="ec-sr-only" type="radio" value="{{ value | escape }}" name="properties[{{ name | escape }}]" {% if form_id != blank %}form="{{ form_id }}"{% endif %} {% if required %}required{% endif %}>
+                        <span>{{ value | escape }}</span>
+                      </label>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </div>
+              </fieldset>
+            {%- when 'checkbox' -%}
+              <label class="ec-po__check">
+                <input class="ec-po__box" type="checkbox" id="{{ field_id }}" value="{{ detail | default: 'Yes' | escape }}" {{ attrs }}>
+                <span class="ec-po__tick ec-tick" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M3.6 8.4 6.6 11.4 12.4 4.8" pathLength="1"/></svg></span>
+                <span>{{ name | escape }}</span>
+              </label>
+            {%- when 'engraving' -%}
+              {%- comment -%}
+                Text laid over the product's photo as it's typed, in the
+                lettering chosen (EC Engraving). The preview settings are this
+                block's. It checks its own required text.
+              {%- endcomment -%}
+              {%- assign engrave_limit = limit | default: 12 -%}
+              {%- render 'ec-engraving', product: product, options: options, id: field_id, form_id: form_id, label: name, limit: engrave_limit, required: required -%}
+            {%- when 'date' -%}
+              {%- capture date_name -%}properties[{{ name }}]{%- endcapture -%}
+              {%- capture date_label -%}{{ field_id }}-label{%- endcapture -%}
+              {%- capture date_note -%}{{ field_id }}-note{%- endcapture -%}
+              <label class="ec-po__label" for="ec-dp-{{ field_id }}" id="{{ date_label }}">{{ label_text }}</label>
+              {%- render 'ec-date-picker', name: date_name, form: form_id, required: required, window_days: 365, labelled_by: date_label, described_by: date_note, options: options, id: field_id -%}
+            {%- else -%}
+              <div class="ec-po__label-row">
+                <label class="ec-po__label" for="{{ field_id }}">{{ label_text }}</label>
+                {%- if limit > 0 -%}<span class="ec-po__count" data-ec-po-count aria-hidden="true"></span>{%- endif -%}
+              </div>
+              <input class="ec-input" type="text" id="{{ field_id }}" autocomplete="off" {% if limit > 0 %}maxlength="{{ limit }}"{% endif %} {{ attrs }}>
+          {%- endcase -%}
+          <div class="ec-note" data-tone="error"><div class="ec-note__inner"><p class="ec-note__text" id="{{ field_id }}-note"></p></div></div>
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  </ec-product-options>
+{%- endif -%}

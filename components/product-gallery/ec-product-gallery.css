@@ -1,0 +1,423 @@
+/*
+ * <ec-product-gallery>
+ * The viewport keeps the first image's aspect ratio from the start, so
+ * nothing moves when images or the script arrive. Slides are a scroll-snap
+ * track (native swiping); thumbnails sit below with one gliding ring.
+ */
+
+ec-product-gallery {
+  display: block;
+  width: 100%;
+}
+
+.ec-pg__viewport {
+  position: relative;
+  border-radius: var(--ec-radius-media, calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 4));
+  overflow: hidden;
+  background: var(--ec-color-fill);
+  isolation: isolate;
+}
+.ec-pg__viewport:focus-visible {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+
+.ec-pg__track {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  aspect-ratio: var(--ec-pg-ratio, 4 / 5);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.ec-pg__track::-webkit-scrollbar {
+  display: none;
+}
+
+.ec-pg__slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  overflow: hidden;
+}
+.ec-pg__slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--ec-pg-fit, cover);
+  transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
+  transition: scale var(--ec-dur-enter) var(--ec-ease-out);
+}
+
+/* Zoom: follows the pointer, on real mice only */
+@media (hover: hover) and (pointer: fine) {
+  ec-product-gallery[zoom] .ec-pg__slide {
+    cursor: zoom-in;
+  }
+  ec-product-gallery[zoom] .ec-pg__slide[data-zoom] img {
+    scale: 1.8;
+  }
+}
+
+/* ------------------------------------------------------- overlays */
+
+.ec-pg__counter {
+  /* "2 / 4" reads the same way in every language */
+  direction: ltr;
+  unicode-bidi: isolate;
+  position: absolute;
+  inset-inline-start: var(--ec-space-3);
+  bottom: var(--ec-space-3);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: var(--ec-space-1) 9px;
+  border-radius: var(--ec-radius-pill);
+  background: color-mix(in oklch, var(--ec-color-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: var(--ec-font-micro);
+  font-weight: var(--ec-weight-medium);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.ec-pg__count {
+  display: inline-flex;
+}
+
+.ec-pg__arrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--ec-icon-button);
+  height: var(--ec-icon-button);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-bg);
+  color: var(--ec-color-fg);
+  cursor: pointer;
+  translate: 0 -50%;
+  transition:
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+.ec-pg__arrow[data-dir='-1'] {
+  inset-inline-start: var(--ec-space-3);
+}
+.ec-pg__arrow[data-dir='1'] {
+  inset-inline-end: var(--ec-space-3);
+}
+.ec-pg__arrow svg {
+  width: 18px;
+  height: 18px;
+}
+.ec-pg__arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-pg__arrow[disabled] {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+/* Arrows only on real pointers, shown while the gallery is hovered */
+.ec-pg__arrow {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-pg__arrow {
+    display: grid;
+    opacity: 0;
+  }
+  .ec-pg__viewport:is(:hover, :focus-within) .ec-pg__arrow {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------- full screen */
+
+/* The gallery's signature: press the photo and it lifts off the page and
+   grows to fill the screen, from exactly where it was (same crop, same
+   corners), while the page's own background colour closes in behind it.
+   Closing puts it back. Drag it down to throw it back. The script moves
+   the photo with transform and clip-path; everything else fades. */
+
+.ec-pg__expand {
+  position: absolute;
+  top: var(--ec-space-3);
+  inset-inline-end: var(--ec-space-3);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius-pill);
+  background: color-mix(in oklch, var(--ec-color-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--ec-color-fg);
+  cursor: pointer;
+}
+.ec-pg__expand svg,
+.ec-pg__box-close svg,
+.ec-pg__box-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+.ec-pg__expand path,
+.ec-pg__box-close path,
+.ec-pg__box-arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ec-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-pg__expand:focus-visible,
+.ec-pg__box-close:focus-visible,
+.ec-pg__box-arrow:focus-visible {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+/* A 44px target on the 36px button, without changing how it looks */
+.ec-pg__expand::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+ec-product-gallery[lightbox] .ec-pg__slide {
+  cursor: zoom-in;
+}
+/* The photo that is up in the full-screen view leaves its place empty */
+.ec-pg__slide[data-lifted] img {
+  visibility: hidden;
+}
+
+.ec-pg__box {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ec-color-fg);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+.ec-pg__box:not([open]) {
+  display: none;
+}
+.ec-pg__box::backdrop {
+  background: transparent;
+}
+.ec-pg__box-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ec-color-bg);
+}
+.ec-pg__box-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* Sideways is the browser's scrolling; up and down is ours (drag to close) */
+  touch-action: pan-x;
+}
+.ec-pg__box-track::-webkit-scrollbar {
+  display: none;
+}
+.ec-pg__box-slide {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 64px var(--ec-space-4);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  cursor: zoom-out;
+}
+.ec-pg__box-slide img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--ec-radius-media, calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 4));
+  background: var(--ec-color-fill);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.ec-pg__box[data-dragging] .ec-pg__box-slide img {
+  cursor: grabbing;
+}
+
+.ec-pg__box-close,
+.ec-pg__box-arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-fill);
+  color: var(--ec-color-fg);
+  cursor: pointer;
+  transition:
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+.ec-pg__box-close {
+  top: var(--ec-space-3);
+  inset-inline-end: var(--ec-space-3);
+}
+.ec-pg__box-arrow {
+  top: 50%;
+  translate: 0 -50%;
+}
+.ec-pg__box-arrow[data-dir='-1'] {
+  inset-inline-start: var(--ec-space-3);
+}
+.ec-pg__box-arrow[data-dir='1'] {
+  inset-inline-end: var(--ec-space-3);
+}
+.ec-pg__box-arrow[disabled] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-pg__box-close:hover,
+  .ec-pg__box-arrow:hover {
+    background: var(--ec-color-fill-hover);
+  }
+}
+/* Phones swipe; no arrows */
+@media (hover: none), (max-width: 640px) {
+  .ec-pg__box-arrow {
+    display: none;
+  }
+  .ec-pg__box-slide {
+    padding-inline: 0;
+  }
+  .ec-pg__box-slide img {
+    border-radius: 0;
+  }
+}
+.ec-pg__box-counter {
+  top: calc(var(--ec-space-3) + 10px);
+  bottom: auto;
+  background: var(--ec-color-fill);
+  backdrop-filter: none;
+}
+.ec-pg__box-count {
+  display: inline-flex;
+}
+
+/* --------------------------------------------------------- thumbs */
+
+.ec-pg__thumbs {
+  /* The ring sits 3px out and is 1.5px thick, and a scroller clips on both
+     axes, so the strip pads past it. The negative margin keeps the thumbs
+     flush with the main image. */
+  --_ring-reach: 5px;
+  position: relative;
+  display: flex;
+  gap: var(--ec-space-2);
+  margin: calc(var(--ec-space-3) - var(--_ring-reach)) calc(var(--_ring-reach) * -1) 0;
+  padding: var(--_ring-reach);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ec-pg__thumbs::-webkit-scrollbar {
+  display: none;
+}
+.ec-pg__thumb {
+  position: relative;
+  flex: none;
+  width: 60px;
+  aspect-ratio: var(--ec-pg-ratio, 4 / 5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ec-radius);
+  overflow: hidden;
+  background: var(--ec-color-fill);
+  cursor: pointer;
+}
+/* Every thumb at full colour; the ring alone marks the current one. A thin
+   inset edge keeps pale photos from melting into the background. */
+.ec-pg__thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 10%, transparent);
+  transition: box-shadow var(--ec-dur-hover) var(--ec-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-pg__thumb:not([aria-current='true']):hover::after {
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 28%, transparent);
+  }
+}
+.ec-pg__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The ring: one element that glides to the current thumbnail */
+.ec-pg__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 3);
+  box-shadow: 0 0 0 1.5px var(--ec-color-fg);
+  margin: -3px;
+  padding: 3px;
+  box-sizing: content-box;
+  transition: transform var(--ec-dur-enter) var(--ec-ease-out);
+}
+/* Before the script runs, the current thumbnail draws the same ring itself */
+ec-product-gallery:not([data-ready]) .ec-pg__thumb[aria-current='true'] {
+  box-shadow: 0 0 0 1.5px var(--ec-color-bg), 0 0 0 3px var(--ec-color-fg);
+}
+
+@media (max-width: 640px) {
+  .ec-pg__thumbs {
+    display: none;
+  }
+}

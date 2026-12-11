@@ -1,0 +1,46 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- assign product = block.settings.product | default: ec_closest_product -%}
+{%- render 'ec-product-gallery', product: product, options: block.settings -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Product gallery",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "select",
+      "id": "fit",
+      "label": "Image fit",
+      "options": [
+        { "value": "cover", "label": "Fill the frame" },
+        { "value": "contain", "label": "Show the whole image" }
+      ],
+      "default": "cover",
+      "info": "The frame uses the first image's shape."
+    },
+    { "type": "checkbox", "id": "zoom", "label": "Zoom on hover (desktop)", "default": true },
+    { "type": "checkbox", "id": "lightbox", "label": "Open full screen when pressed", "default": true },
+    { "type": "checkbox", "id": "thumbnails", "label": "Show thumbnails (desktop)", "default": true },
+    { "type": "text", "id": "label_prev", "label": "Previous (screen readers)", "default": "Previous image" },
+    { "type": "text", "id": "label_next", "label": "Next (screen readers)", "default": "Next image" },
+    { "type": "text", "id": "label_open", "label": "Full screen button (screen readers)", "default": "View full screen" },
+    { "type": "text", "id": "label_close", "label": "Close full screen (screen readers)", "default": "Close" },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [
+    {
+      "name": "EC Product gallery"
+    }
+  ]
+}
+{% endschema %}

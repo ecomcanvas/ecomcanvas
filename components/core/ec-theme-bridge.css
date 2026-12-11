@@ -1,0 +1,47 @@
+/*
+ * Maps Dawn and Horizon theme variables onto ecomcanvas tokens.
+ *
+ * How the fallback works: a custom property whose value references an
+ * undefined variable becomes "invalid at computed-value time", which makes
+ * var(--x, fallback) use its fallback. So each theme's mapping is only picked
+ * up when that theme's variables exist. Only variable names unique to one
+ * theme are used, so the two never collide. Horizon is tried first because
+ * Dawn's `--color-background` triplet would otherwise be read as a colour.
+ */
+
+.ec {
+  /* Horizon */
+  --_hz-bg: rgb(var(--color-background-rgb));
+  --_hz-accent: var(--color-primary-button-background);
+  --_hz-accent-fg: var(--color-primary-button-text);
+  --_hz-radius: var(--style-border-radius-buttons-primary);
+  --_hz-page-gutter: var(--page-margin);
+  --_hz-page-width: var(--page-content-width);
+
+  /* Dawn (and Dawn-derived themes) */
+  --_dawn-bg: rgb(var(--color-background));
+  --_dawn-accent: rgb(var(--color-button));
+  --_dawn-accent-fg: rgb(var(--color-button-text));
+  --_dawn-radius: var(--buttons-radius);
+  /* Dawn's .page-width: 1.5rem each side on phones, 5rem from 750px, inside
+     --page-width (Dawn sets 1rem to 10px). */
+  --_dawn-page-gutter: calc(1.5rem + 0 * var(--buttons-radius));
+  --_dawn-page-width: calc(var(--page-width) - 10rem);
+
+  /* Foreground is always the inherited text colour: both themes set it on the
+     colour scheme wrapper, so currentColor is already correct. Fonts are
+     inherited too, so a component inside a heading keeps the heading font. */
+  --ec-theme-bg: var(--_hz-bg, var(--_dawn-bg));
+  --ec-theme-accent: var(--_hz-accent, var(--_dawn-accent));
+  --ec-theme-accent-fg: var(--_hz-accent-fg, var(--_dawn-accent-fg));
+  /* The theme's button radius shapes our buttons and controls only. Cards,
+     panels and images keep the library's own shape (see ec-tokens.css). */
+  --ec-theme-button-radius: var(--_hz-radius, var(--_dawn-radius));
+  --ec-theme-page-gutter: var(--_hz-page-gutter, var(--_dawn-page-gutter));
+  --ec-theme-page-width: var(--_hz-page-width, var(--_dawn-page-width));
+}
+@media screen and (min-width: 750px) {
+  .ec {
+    --_dawn-page-gutter: calc(5rem + 0 * var(--buttons-radius));
+  }
+}

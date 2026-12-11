@@ -1,0 +1,878 @@
+/*
+ * ecomcanvas tokens and shared primitives.
+ *
+ * This file is what makes every component feel like one library. Components
+ * never hard-code a size, gap, duration or easing: they use a token from here,
+ * or one of the shared primitives at the bottom (.ec-press, .ec-note).
+ * The rules behind the numbers are in SYSTEM.md.
+ *
+ * Every component root carries the `ec` class. Colours and radius resolve in
+ * this order:
+ *   1. per-instance override  (--ec-*-override, set inline from section/block settings)
+ *   2. theme value            (--ec-theme-*, set by ec-theme-bridge.css; only
+ *      where the theme means it: its button radius shapes controls, not cards)
+ *   3. built-in default
+ *
+ * Sizes are in px, never rem: Dawn sets the root font size to 10px, so rem
+ * values would shrink every component inside it.
+ */
+
+/* Durations are registered so they compute to real times. That lets JS read
+   them back (motion.duration) and lets one --ec-time-scale slow everything
+   down for review. */
+@property --ec-time-scale { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --ec-dur-press { syntax: '<time>'; inherits: true; initial-value: 100ms; }
+@property --ec-dur-hover { syntax: '<time>'; inherits: true; initial-value: 150ms; }
+@property --ec-dur-exit { syntax: '<time>'; inherits: true; initial-value: 180ms; }
+@property --ec-dur-enter { syntax: '<time>'; inherits: true; initial-value: 260ms; }
+@property --ec-dur-panel { syntax: '<time>'; inherits: true; initial-value: 300ms; }
+
+/* Colours live in their own rule so a surface inside a component
+   (.ec-surface) can re-derive them from its own background. */
+.ec,
+.ec-surface {
+  /* ------------------------------------------------------------ colour */
+  --ec-color-fg: var(--ec-fg-override, var(--ec-theme-fg, currentColor));
+  /* --ec-surface-bg is set by a card (data-surface="card"), so everything
+     inside derives its fills, lines and muted text from the card's colour. */
+  --ec-color-bg: var(--ec-surface-bg, var(--ec-bg-override, var(--ec-theme-bg, Canvas)));
+  --ec-color-accent: var(--ec-accent-override, var(--ec-theme-accent, #111));
+  --ec-color-accent-fg: var(--ec-accent-fg-override, var(--ec-theme-accent-fg, #fff));
+  --ec-color-muted: color-mix(in oklch, var(--ec-color-fg) 62%, var(--ec-color-bg));
+  --ec-color-line: color-mix(in oklch, var(--ec-color-fg) 14%, var(--ec-color-bg));
+  --ec-color-line-strong: color-mix(in oklch, var(--ec-color-fg) 20%, var(--ec-color-bg));
+  /* Quiet surfaces: secondary buttons, hover fills, tracks */
+  --ec-color-fill: color-mix(in oklch, var(--ec-color-fg) 6%, var(--ec-color-bg));
+  --ec-color-fill-hover: color-mix(in oklch, var(--ec-color-fg) 10%, var(--ec-color-bg));
+  /* Accent hover: mix toward its own text colour, so it works light or dark */
+  --ec-color-accent-hover: color-mix(in oklch, var(--ec-color-accent) 86%, var(--ec-color-accent-fg));
+  /* Anything that can't be acted on right now (sold out, at a limit) */
+  --ec-color-disabled-bg: var(--ec-color-fill);
+  --ec-color-disabled-fg: color-mix(in oklch, var(--ec-color-fg) 40%, var(--ec-color-bg));
+  /* Status colours are mixed 30% toward the text colour, so they darken on
+     light themes and lighten on dark ones: small text stays above 4.5:1. */
+  --ec-color-success: var(--ec-success-override, color-mix(in oklch, oklch(0.56 0.13 155) 70%, var(--ec-color-fg)));
+  --ec-color-warning: var(--ec-warning-override, color-mix(in oklch, oklch(0.62 0.14 65) 70%, var(--ec-color-fg)));
+  --ec-color-error: var(--ec-error-override, color-mix(in oklch, oklch(0.55 0.19 27) 70%, var(--ec-color-fg)));
+
+  /* ---------------------------------------------------------- palette
+     The ecomcanvas palette: colour for what's inside a component (chart
+     bars, progress, stars, timeline dots, illustrations), never for
+     controls or CTAs, which stay neutral and take the theme's accent.
+     Six hues at one lightness and the same 82% of each hue's own sRGB
+     chroma ceiling, so none shouts louder than another: L 0.62 on light
+     pages (3:1 or better on the card surface), L 0.74 on dark ones.
+     Status colours (success, warning, error) stay separate: they mean
+     something. A store can replace any hue with --ec-palette-<name>-override.
+     cobalt   258°  light oklch(0.62 0.169 258)  dark oklch(0.74 0.111 258)
+     iris     302°  light oklch(0.62 0.204 302)  dark oklch(0.74 0.133 302)
+     peony    352°  light oklch(0.62 0.211 352)  dark oklch(0.74 0.153 352)
+     ember     42°  light oklch(0.62 0.154 42)  dark oklch(0.74 0.136 42)
+     saffron   82°  light oklch(0.62 0.105 82)  dark oklch(0.74 0.125 82)
+     jade     158°  light oklch(0.62 0.119 158)  dark oklch(0.74 0.142 158)
+  */
+  --ec-palette-cobalt: var(--ec-palette-cobalt-override, oklch(0.62 0.169 258));
+  --ec-palette-iris: var(--ec-palette-iris-override, oklch(0.62 0.204 302));
+  --ec-palette-peony: var(--ec-palette-peony-override, oklch(0.62 0.211 352));
+  --ec-palette-ember: var(--ec-palette-ember-override, oklch(0.62 0.154 42));
+  --ec-palette-saffron: var(--ec-palette-saffron-override, oklch(0.62 0.105 82));
+  --ec-palette-jade: var(--ec-palette-jade-override, oklch(0.62 0.119 158));
+  /* In order, for anything that colours a series (rating rows, segments) */
+  --ec-palette-1: var(--ec-palette-cobalt);
+  --ec-palette-2: var(--ec-palette-iris);
+  --ec-palette-3: var(--ec-palette-peony);
+  --ec-palette-4: var(--ec-palette-ember);
+  --ec-palette-5: var(--ec-palette-saffron);
+  --ec-palette-6: var(--ec-palette-jade);
+}
+
+.ec {
+  /* 1 in left-to-right pages, -1 in right-to-left. Multiply a sideways
+     distance by it and the movement follows the reading direction. */
+  --ec-dir: 1;
+  /* ------------------------------------------------------------- shape */
+  /* A theme setting is only borrowed where the theme meant it. Themes have
+     one radius, the button's, so it shapes controls and nothing else: a pill
+     button theme must not turn cards into pills. Cards, panels and images
+     keep the library's shape unless a store sets --ec-radius-override.
+     One exception: a square-button theme (radius 0) gets square cards too,
+     since sharp corners are the theme's whole look. Any other radius × 1000
+     is far above 8px, so min() keeps 8px. */
+  --ec-radius: var(--ec-radius-override, min(8px, var(--ec-theme-button-radius, 8px) * 1000));
+  --ec-radius-pill: 999px;
+  /* Every control shares one shape, so a button never disagrees with the
+     field beside it: buttons, fields, selects, steppers and option pills.
+     They match the theme's buttons, else a pill; a store sets
+     --ec-control-radius-override (0 for square) and they all move together.
+     Textareas can't be pills, so they cap at 20px. */
+  --ec-radius-control: var(--ec-control-radius-override, var(--ec-theme-button-radius, var(--ec-radius-pill)));
+  --ec-radius-textarea: min(var(--ec-radius-control), 20px);
+  /* Cards and banners: concentric with the controls inside (theme radius + the
+     16px inset), and square when the theme's radius is 0. */
+  --ec-radius-card: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 16);
+  /* Behind dialogs and sheets. Always darkens, on light and dark themes. */
+  --ec-scrim: rgb(0 0 0 / 0.32);
+  --ec-border-width: 1px;
+
+  /* ------------------------------------------------------------- space */
+  /* One 4px scale for every gap and padding in the library. */
+  --ec-space-1: 4px;
+  --ec-space-2: 8px;
+  --ec-space-3: 12px;
+  --ec-space-4: 16px;
+  --ec-space-5: 24px;
+  --ec-space-6: 32px;
+  /* Named uses of the scale, so the same job is the same size everywhere. */
+  --ec-gap-inline: 6px; /* an icon and its text; chips in a row. The one value off the 4px scale */
+  --ec-row-pad: var(--ec-space-3); /* above and below a row in a hairline list or table */
+  --ec-section-gap: var(--ec-space-5); /* a section's heading → its content */
+  --ec-gutter: clamp(24px, 5vw, 64px); /* between the two halves of a split section */
+  /* The theme's page: side gutter and content width (from the theme bridge). */
+  --ec-page-gutter: var(--ec-page-gutter-override, var(--ec-theme-page-gutter, clamp(16px, 4vw, 40px)));
+  --ec-page-width: var(--ec-page-width-override, var(--ec-theme-page-width, 1200px));
+
+  /* Small shared pieces, one size each wherever they turn up. */
+  --ec-icon-button: 40px; /* close (dialogs, drawers, sheets), carousel arrows */
+  --ec-icon-button-sm: 32px; /* close on a toast or small card; controls over a picture */
+  --ec-icon-size: 18px; /* the icon inside an icon button */
+  --ec-icon-size-sm: 14px;
+  --ec-icon-stroke: 1.6; /* stroke width of line icons */
+  --ec-chip-height: 36px; /* filter and choice chips; 44px on touch */
+  --ec-count-size: 18px; /* a count bubble on an icon or button */
+
+  /* --------------------------------------------------------- type */
+  --ec-weight-regular: 400;
+  --ec-weight-medium: 500;
+  --ec-font-note: 13px; /* notes under controls */
+  --ec-font-label: 14px; /* a group's label, e.g. "Colour" */
+  --ec-font-title: 17px; /* section headings and panel titles */
+  --ec-font-micro: 12px; /* count bubbles, flags, footnote marks. Nothing is smaller */
+  --ec-font-text: 15px; /* running interface text: a cart line's name, a table cell */
+  --ec-font-body: 16px; /* prose meant to be read: a letter, a story, a hero's line */
+  --ec-font-display: 22px; /* a page's or product's own title */
+  --ec-font-headline: clamp(22px, 2.5vw, 30px); /* a headline inside a section: a chapter, a large tile */
+
+  /* Line height follows the job, not the size. Always unitless. */
+  --ec-leading-tight: 1.2; /* headings and anything set large */
+  --ec-leading-ui: 1.4; /* labels, notes, rows: interface text */
+  --ec-leading-body: 1.5; /* a few lines of description */
+  --ec-leading-prose: 1.6; /* paragraphs meant to be read */
+
+  /* Tracking tightens as type gets larger. Body sizes get none. */
+  --ec-track-title: -0.01em; /* 17px */
+  --ec-track-display: -0.015em; /* 22px */
+  --ec-track-headline: -0.02em; /* 22 to 30px */
+  --ec-track-hero: -0.03em; /* 32px and up */
+  --ec-underline-offset: 3px;
+
+  /* --------------------------------------------------------- layout */
+  --ec-label-gap: var(--ec-space-2); /* label → its control */
+  --ec-group-gap: var(--ec-space-4); /* between groups, e.g. Colour → Size */
+
+  /* ------------------------------------------------- control sizes */
+  /* Every interactive control comes in sm / md / lg and takes all of its
+     metrics from here, so a stepper and a button of the same size line up
+     exactly. md is the default; lg is for the main buy action. */
+  --ec-control-height: 44px;
+  --ec-control-padding: var(--ec-space-4);
+  --ec-control-gap: var(--ec-space-2);
+  --ec-control-font: 15px;
+  --ec-control-icon: 18px;
+  --ec-control-track: -0.005em;
+
+  /* ------------------------------------------------------------ focus */
+  /* Neutral and a step softer than the text, just clear of any fill. Fields
+     don't use it: their own border darkens and a soft halo sits against it,
+     so a focused field shows one ring, not two. */
+  --ec-focus-ring: 2px solid color-mix(in oklch, var(--ec-color-fg) 70%, var(--ec-color-bg));
+  --ec-focus-offset: 2px;
+  --ec-focus-halo: 3px solid color-mix(in oklch, var(--ec-color-fg) 16%, transparent);
+
+  /* ----------------------------------------------------------- motion */
+  /* Crisp. Ease-out for anything arriving, a quicker ease-in for anything
+     leaving, a spring only for press release and small celebrations. */
+  --ec-dur-press: calc(100ms * var(--ec-time-scale));
+  --ec-dur-hover: calc(150ms * var(--ec-time-scale));
+  --ec-dur-exit: calc(180ms * var(--ec-time-scale));
+  --ec-dur-enter: calc(260ms * var(--ec-time-scale));
+  --ec-dur-panel: calc(300ms * var(--ec-time-scale));
+  /* One turn of a spinner; a brief highlight on something that just arrived.
+     Under reduced motion spinners stop (each component shows a word or a
+     still ring instead) and highlights are skipped. */
+  --ec-dur-spin: calc(700ms * var(--ec-time-scale));
+  --ec-dur-highlight: calc(900ms * var(--ec-time-scale));
+  --ec-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ec-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ec-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Critically-damped-ish spring with a hair of overshoot (~1.5%). */
+  --ec-ease-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 20.4%,
+    1.035 23%, 1.032 26.3%, 1.012 33.3%, 0.999 41.9%, 1
+  );
+  --ec-press-scale: 0.96;
+  /* How far content travels when one value replaces another (labels, notes) */
+  --ec-swap-distance: 0.35em;
+
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ec[data-size='sm'] {
+  --ec-control-height: 36px;
+  --ec-control-padding: var(--ec-space-3);
+  --ec-control-gap: 6px;
+  --ec-control-font: 14px;
+  --ec-control-icon: 16px;
+}
+.ec[data-size='lg'] {
+  --ec-control-height: 52px;
+  --ec-control-padding: var(--ec-space-5);
+  --ec-control-gap: var(--ec-space-2);
+  --ec-control-font: 16px;
+  --ec-control-icon: 20px;
+}
+
+/* Muted text with full-strength words inside (a delivery date, the matched
+   part of a search result). The muting goes on the text fill, not `color`,
+   so currentColor stays the theme's text colour inside and the words marked
+   up as strong/mark/.ec-loud show at full strength. See SYSTEM.md. */
+.ec-quiet {
+  -webkit-text-fill-color: var(--ec-color-muted);
+}
+.ec-quiet :is(strong, mark, .ec-loud) {
+  -webkit-text-fill-color: currentColor;
+}
+@media (forced-colors: active) {
+  .ec-quiet,
+  .ec-quiet * {
+    -webkit-text-fill-color: initial;
+  }
+}
+
+.ec :focus-visible {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+/* Anything typed into or picked from. :where keeps this as weak as the rule
+   above, so a component's own focus style still wins. */
+.ec :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit']), textarea, select):focus-visible {
+  border-color: var(--ec-color-fg);
+  outline: var(--ec-focus-halo);
+  outline-offset: 0;
+}
+
+/* Numbers that change should never jitter sideways. */
+.ec [data-ec-num] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ primitives */
+
+/* The palette follows the page's lightness, like the surfaces: the light
+   values on a light page, the dark ones (L 0.74, chroma refitted to that
+   lightness's ceiling) on a dark page. clamp(…) is 0 on a light page and 1
+   on a dark one. Older browsers keep the light values. */
+@supports (color: oklch(from red calc(l + 0.1) calc(c + 0.01) 10)) {
+  .ec,
+  .ec-surface {
+    --_ec-page: var(--ec-bg-override, var(--ec-theme-bg, Canvas));
+    --ec-palette-cobalt: var(
+      --ec-palette-cobalt-override,
+      oklch(from var(--_ec-page) calc(0.62 + 0.12 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.169 - 0.058 * clamp(0, (0.6 - l) * 1000, 1)) 258)
+    );
+    --ec-palette-iris: var(
+      --ec-palette-iris-override,
+      oklch(from var(--_ec-page) calc(0.62 + 0.12 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.204 - 0.071 * clamp(0, (0.6 - l) * 1000, 1)) 302)
+    );
+    --ec-palette-peony: var(
+      --ec-palette-peony-override,
+      oklch(from var(--_ec-page) calc(0.62 + 0.12 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.211 - 0.058 * clamp(0, (0.6 - l) * 1000, 1)) 352)
+    );
+    --ec-palette-ember: var(
+      --ec-palette-ember-override,
+      oklch(from var(--_ec-page) calc(0.62 + 0.12 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.154 - 0.018 * clamp(0, (0.6 - l) * 1000, 1)) 42)
+    );
+    --ec-palette-saffron: var(
+      --ec-palette-saffron-override,
+      oklch(from var(--_ec-page) calc(0.62 + 0.12 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.105 + 0.02 * clamp(0, (0.6 - l) * 1000, 1)) 82)
+    );
+    --ec-palette-jade: var(
+      --ec-palette-jade-override,
+      oklch(from var(--_ec-page) calc(0.62 + 0.12 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.119 + 0.023 * clamp(0, (0.6 - l) * 1000, 1)) 158)
+    );
+  }
+}
+
+/* Surfaces. Every box in the library is one flat surface, a step away from
+   the page in lightness, no border, no shadow. Information blocks take it
+   as data-surface="card" on their root (with padding and radius); panels
+   inside a component (a banner, a toast, a list box) add the .ec-surface
+   class and keep their own padding and radius. The surface re-points
+   --ec-color-bg at itself, so fills and lines inside derive from it and
+   stay visible. Only menus anchored to a control keep a hairline ring,
+   because they open over content of the same colour.
+
+   The step: on a light page the card is 0.025 darker in oklch lightness
+   (about 3% of the way to the text colour), on a dark page 0.035 lighter
+   (about 5%). The light step is kept small so cards read as a soft panel,
+   not a grey slab. Older browsers get a 5% mix either way.
+
+   White cards: a store whose page is off-white (cream, stone) can set
+   --ec-surface-override: #fff once in the theme's custom CSS, and every
+   surface turns white. Don't on a white page: a white card has no edge
+   there. */
+.ec-surface,
+.ec[data-surface='card'] {
+  --_page: var(--ec-bg-override, var(--ec-theme-bg, Canvas));
+  --ec-surface-bg: var(
+    --ec-surface-override,
+    color-mix(in oklch, var(--ec-fg-override, var(--ec-theme-fg, currentColor)) 5%, var(--_page))
+  );
+  background: var(--ec-color-bg);
+}
+/* Derived in oklab, not oklch: a theme's page colour is usually a near-grey,
+   and a near-grey's oklch hue is unstable ("none" in some engines, which
+   reads as 0deg, pink). Copying it tinted dark cards purple. Oklab carries
+   the page's own tint (a, b) exactly; its L is the same as oklch's. */
+@supports (color: oklab(from red calc(l - 0.1) a b)) {
+  .ec-surface,
+  .ec[data-surface='card'] {
+    --ec-surface-bg: var(
+      --ec-surface-override,
+      oklab(
+        from var(--_page)
+          calc(l - 0.025 * clamp(0, (l - 0.6) * 1000, 1) + 0.035 * clamp(0, (0.6 - l) * 1000, 1))
+          a b
+      )
+    );
+  }
+}
+.ec[data-surface='card'] {
+  padding: var(--ec-space-4);
+  border-radius: var(--ec-radius-card);
+}
+
+/* Press: quick in, spring out. Shared by every pressable control. */
+.ec-press {
+  transition: scale var(--ec-dur-enter) var(--ec-ease-spring);
+}
+.ec-press:active:not([aria-disabled='true']) {
+  scale: var(--ec-press-scale);
+  transition-duration: var(--ec-dur-press);
+  transition-timing-function: var(--ec-ease-out);
+}
+
+/* Note under a control: errors, limits, hints. Collapsed to zero height until
+   it has something to say, then eases open (grid-rows) as its text settles in.
+   Markup: <div class="ec-note"><div class="ec-note__inner"><p class="ec-note__text"></p></div></div> */
+.ec-note {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--ec-dur-enter) var(--ec-ease-out);
+}
+.ec-note[data-open] {
+  grid-template-rows: 1fr;
+}
+.ec-note__inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.ec-note__text {
+  margin: 0;
+  padding-top: var(--ec-space-2);
+  font-size: var(--ec-font-note);
+  line-height: 1.4;
+  color: var(--ec-color-muted);
+  opacity: 0;
+  translate: 0 -4px;
+  transition:
+    opacity var(--ec-dur-exit) var(--ec-ease-out),
+    translate var(--ec-dur-enter) var(--ec-ease-out);
+}
+/* Under a full-width control whose content is centred (a buy button), the
+   note is centred too: one block on the control's centre line. Wrapped lines
+   stay left-aligned inside that block, so it never becomes a ragged
+   centred paragraph. */
+.ec-note[data-align='center'] .ec-note__inner {
+  text-align: center;
+}
+.ec-note[data-align='center'] .ec-note__text {
+  display: inline-block;
+  max-width: 100%;
+  text-align: start;
+}
+.ec-note[data-tone='error'] .ec-note__text {
+  color: var(--ec-color-error);
+}
+.ec-note[data-tone='warning'] .ec-note__text {
+  color: var(--ec-color-warning);
+}
+
+/* Status markers, so tone is never carried by colour alone: errors get an
+   alert icon, warnings a dot. The marker hangs in the left padding rather
+   than being a flex item, so the element's baseline stays its text: in a
+   baseline-aligned row it sits exactly on the line and adds no height. */
+.ec-note:is([data-tone='error'], [data-tone='warning']) .ec-note__text,
+.ec-status {
+  --_marker: 6px;
+  position: relative;
+  padding-inline-start: calc(var(--_marker) + 6px);
+}
+.ec-note[data-tone='error'] .ec-note__text,
+.ec-status[data-tone='error'] {
+  --_marker: 12px;
+}
+.ec-note[data-tone='error'] .ec-note__text {
+  --_marker: 14px;
+}
+.ec-note:is([data-tone='error'], [data-tone='warning']) .ec-note__text::before,
+.ec-status::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  /* Centred on the first line, so a wrapped message keeps its marker on top */
+  top: calc(var(--_note-pad, 0px) + (1lh - var(--_marker)) / 2);
+  width: var(--_marker);
+  height: var(--_marker);
+  border-radius: var(--ec-radius-pill);
+  background: currentColor;
+}
+.ec-note .ec-note__text {
+  --_note-pad: var(--ec-space-2);
+}
+.ec-note[data-tone='error'] .ec-note__text::before,
+.ec-status[data-tone='error']::before {
+  border-radius: 0;
+  -webkit-mask: var(--_ec-alert) center / contain no-repeat;
+  mask: var(--_ec-alert) center / contain no-repeat;
+}
+.ec {
+  --_ec-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-.75 3.25h1.5v4.5h-1.5v-4.5Zm.75 7a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Z'/%3E%3C/svg%3E");
+}
+
+/* Inline status: a short state that belongs on an existing row, e.g. stock
+   on an option's label row. Same size and tone colours as notes. */
+.ec-status {
+  display: inline-block;
+  font-size: var(--ec-font-note);
+  font-weight: var(--ec-weight-regular);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ec-status[data-tone='warning'] {
+  color: var(--ec-color-warning);
+}
+.ec-status[data-tone='error'] {
+  color: var(--ec-color-error);
+}
+.ec-status[data-tone='success'] {
+  color: var(--ec-color-success);
+}
+.ec-note[data-open] .ec-note__text {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* A one-colour logo in the text's colour. The <img> keeps its size and its
+   alt text; its own pixels are moved out of its box and its shape masks the
+   colour instead. Needs --_logo: url(…) and a transparent background. */
+.ec-logo-tint {
+  object-fit: none;
+  object-position: -9999px 0;
+  background: currentColor;
+  -webkit-mask: var(--_logo) center / contain no-repeat;
+  mask: var(--_logo) center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  .ec-logo-tint {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* Rolling characters (see roll() in ec-core.js). The container clips
+   vertically only, with a soft fade at top and bottom while rolling. */
+.ec-rolling {
+  clip-path: inset(0 -1em);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+}
+.ec-roll__slot {
+  display: inline-grid;
+  justify-items: center;
+}
+.ec-roll__slot > * {
+  grid-area: 1 / 1;
+}
+
+/* Visually hidden, still read aloud. */
+.ec-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Button: for actions that aren't add to cart (which has its own faces).
+   Primary by default; data-variant="secondary" | "outline". The label's
+   colour is set on .ec-button__label, never on the button, because the
+   button's own derived colours read currentColor. Pair with .ec-press.
+   Markup: <button class="ec-button ec-press"><span class="ec-button__label">…</span></button> */
+.ec-button {
+  --_bg: var(--ec-color-accent);
+  --_fg: var(--ec-color-accent-fg);
+  --_border: var(--_bg);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--ec-control-height);
+  margin: 0;
+  padding: 0 var(--ec-control-padding);
+  border: var(--ec-border-width) solid var(--_border);
+  border-radius: var(--ec-radius-control);
+  background: var(--_bg);
+  /* An <a class="ec-button"> keeps the text colour, not the link colour */
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+  font-size: var(--ec-control-font);
+  font-weight: var(--ec-weight-medium);
+  letter-spacing: var(--ec-control-track);
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    scale var(--ec-dur-enter) var(--ec-ease-spring),
+    background-color var(--ec-dur-hover) var(--ec-ease-out),
+    border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-button__label {
+  grid-area: 1 / 1;
+  color: var(--_fg);
+  transition: color var(--ec-dur-hover) var(--ec-ease-out);
+}
+.ec-button[data-variant='secondary'] {
+  --_bg: var(--ec-color-fill);
+  --_fg: var(--ec-color-fg);
+}
+.ec-button[data-variant='outline'] {
+  --_bg: transparent;
+  --_fg: var(--ec-color-fg);
+  --_border: var(--ec-color-line-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-button:not([aria-disabled='true']):hover {
+    --_bg: var(--ec-color-accent-hover);
+  }
+  .ec-button[data-variant='secondary']:not([aria-disabled='true']):hover {
+    --_bg: var(--ec-color-fill-hover);
+  }
+  .ec-button[data-variant='outline']:not([aria-disabled='true']):hover {
+    --_bg: transparent;
+    --_border: var(--ec-color-fg);
+  }
+}
+.ec-button[aria-disabled='true'] {
+  --_bg: var(--ec-color-disabled-bg);
+  --_fg: var(--ec-color-disabled-fg);
+  --_border: var(--ec-color-disabled-bg);
+  cursor: not-allowed;
+}
+
+/* Text input: same height, radius and border as the controls beside it.
+   16px text on touch screens so iOS doesn't zoom the page on focus. */
+.ec-input {
+  width: 100%;
+  min-height: var(--ec-control-height);
+  margin: 0;
+  padding: 0 var(--ec-space-3);
+  border: var(--ec-border-width) solid var(--ec-color-line-strong);
+  border-radius: var(--ec-radius-control);
+  background: var(--ec-color-bg);
+  font: inherit;
+  font-size: var(--ec-control-font);
+  line-height: 1.2;
+  transition: border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+textarea.ec-input {
+  border-radius: var(--ec-radius-textarea);
+}
+.ec-input::placeholder {
+  color: var(--ec-color-muted);
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-input:hover {
+    border-color: var(--ec-color-fg);
+  }
+}
+.ec-input[aria-invalid='true'] {
+  border-color: var(--ec-color-error);
+}
+@media (pointer: coarse) {
+  .ec-input {
+    font-size: max(16px, var(--ec-control-font));
+  }
+}
+
+/* Badge: a small label on an image or beside a price ("Save 20%", "New").
+   data-tone="sale" uses the theme's accent; "quiet" is a neutral fill;
+   "warning" / "muted" for stock. Text colour sits on the badge itself, which
+   uses no derived colours, so it's safe. */
+.ec-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 var(--ec-space-2);
+  border-radius: var(--ec-radius-pill);
+  background: var(--ec-color-fill);
+  color: var(--ec-color-fg);
+  font-size: 12px;
+  font-weight: var(--ec-weight-medium);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.ec-badge[data-tone='sale'] {
+  background: var(--ec-color-accent);
+  color: var(--ec-color-accent-fg);
+}
+.ec-badge[data-tone='warning'] {
+  background: color-mix(in oklch, var(--ec-color-warning) 14%, var(--ec-color-bg));
+  color: var(--ec-color-warning);
+}
+.ec-badge[data-tone='muted'] {
+  background: var(--ec-color-bg);
+  color: var(--ec-color-muted);
+}
+
+/* ------------------------------------------------------- reduced motion */
+
+/* Nothing moves. State changes are instant. */
+@media (prefers-reduced-motion: reduce) {
+  .ec {
+    --ec-dur-press: 1ms;
+    --ec-dur-hover: 1ms;
+    --ec-dur-exit: 1ms;
+    --ec-dur-enter: 1ms;
+    --ec-dur-panel: 1ms;
+  }
+}
+/* The playground (and any merchant setting) can force it on. */
+.ec[data-ec-reduced-motion],
+[data-ec-reduced-motion] .ec {
+  --ec-dur-press: 1ms;
+  --ec-dur-hover: 1ms;
+  --ec-dur-exit: 1ms;
+  --ec-dur-enter: 1ms;
+  --ec-dur-panel: 1ms;
+}
+
+/* --------------------------------------------------------------- tick box */
+/* One tick box for the whole library (EC Checkbox, filters, add-ons, gift
+   options, bundles). Put it straight after its checkbox:
+     <input type="checkbox"><span class="ec-tick" aria-hidden="true"><svg …><path pathLength="1"/></svg></span>
+   Pressing shrinks it a touch and it springs back; ticking fills it from
+   the centre and the tick is drawn a moment after; unticking is quicker.
+   --_box sets its size (18px). */
+.ec-tick {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--_box, 18px);
+  height: var(--_box, 18px);
+  border-radius: min(calc(var(--_box, 18px) * 0.3), var(--ec-radius));
+  background: var(--ec-color-bg);
+  box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-line-strong);
+  pointer-events: none;
+  transition:
+    scale var(--ec-dur-enter) var(--ec-ease-spring),
+    box-shadow var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* The fill: a layer that grows from the centre */
+.ec-tick::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ec-color-accent);
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity var(--ec-dur-press) var(--ec-ease-in),
+    scale var(--ec-dur-press) var(--ec-ease-in);
+}
+.ec-tick svg {
+  position: relative;
+  width: 78%;
+  height: 78%;
+  fill: none;
+  stroke: var(--ec-color-accent-fg);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ec-tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: opacity var(--ec-dur-press) var(--ec-ease-in);
+}
+/* Ticked: by its checkbox, by a pressed button around it, or by hand */
+:is(input:checked, input:indeterminate) + .ec-tick,
+[aria-pressed='true'] > .ec-tick,
+.ec-tick[data-on] {
+  box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-accent);
+}
+:is(input:checked, input:indeterminate) + .ec-tick::before,
+[aria-pressed='true'] > .ec-tick::before,
+.ec-tick[data-on]::before {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity var(--ec-dur-hover) var(--ec-ease-out),
+    scale var(--ec-dur-hover) var(--ec-ease-out);
+}
+/* The tick is the first path; a second one is the dash for "some of them" */
+input:checked:not(:indeterminate) + .ec-tick path:first-of-type,
+input:indeterminate + .ec-tick path + path,
+[aria-pressed='true'] > .ec-tick path:first-of-type,
+.ec-tick[data-on] path:first-of-type {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  /* Drawn once the fill is mostly there */
+  transition:
+    stroke-dashoffset var(--ec-dur-enter) var(--ec-ease-out) calc(var(--ec-dur-press) * 0.6),
+    opacity 0s linear calc(var(--ec-dur-press) * 0.6);
+}
+/* Pressed */
+label:active > input:not(:disabled) + .ec-tick,
+input:active:not(:disabled) + .ec-tick,
+button:active > .ec-tick {
+  scale: 0.9;
+  transition-duration: var(--ec-dur-press);
+  transition-timing-function: var(--ec-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  label:hover > input:not(:checked, :indeterminate, :disabled) + .ec-tick,
+  input:not(:checked, :indeterminate, :disabled):hover + .ec-tick {
+    box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-fg);
+  }
+}
+input:focus-visible + .ec-tick {
+  outline: var(--ec-focus-ring);
+  outline-offset: var(--ec-focus-offset);
+}
+/* Can't be changed */
+input:is(:disabled, [aria-disabled='true']) + .ec-tick {
+  background: var(--ec-color-disabled-bg);
+  box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-line);
+}
+input:disabled:checked + .ec-tick::before {
+  background: var(--ec-color-disabled-fg);
+}
+/* Always on, and saying so quietly ("this item" in a bundle) */
+.ec-tick[data-quiet] {
+  box-shadow: inset 0 0 0 var(--ec-border-width) var(--ec-color-line-strong);
+}
+.ec-tick[data-quiet]::before {
+  background: var(--ec-color-fill);
+}
+.ec-tick[data-quiet] svg {
+  stroke: var(--ec-color-muted);
+}
+/* A checkbox that sits invisibly over its tick box, sharing one grid cell
+   (rows whose label is a separate element). */
+.ec-tick-input {
+  grid-area: 1 / 1;
+  position: relative;
+  width: var(--_box, 18px);
+  height: var(--_box, 18px);
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.ec-tick-input + .ec-tick {
+  grid-area: 1 / 1;
+}
+.ec-tick-input:is(:disabled, [aria-disabled='true']) {
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------- right to left */
+/* Spacing, borders, alignment and positions use logical properties, so they
+   follow the page's direction by themselves. Two things can't: sideways
+   movement (multiply by --ec-dir) and icons that point somewhere. */
+.ec:dir(rtl),
+:dir(rtl) .ec {
+  --ec-dir: -1;
+}
+/* An arrow or chevron that means "forward" or "back" points the other way.
+   Mark it data-ec-flip. Ticks, pluses and play icons are never flipped. */
+.ec:dir(rtl) [data-ec-flip],
+:dir(rtl) .ec [data-ec-flip] {
+  scale: -1 1;
+}
+
+/* Chips grow to a full touch target on touch screens. */
+@media (pointer: coarse) {
+  .ec {
+    --ec-chip-height: 44px;
+  }
+}
+
+/* ------------------------------------------------------------ placeholder
+   Stands in for an image, product or collection picture the merchant hasn't
+   chosen yet: {{ 'product-1' | placeholder_svg_tag: 'ec-ph' }}. A quiet fill
+   with the line drawing in muted ink, so an unfinished section still shows
+   its layout without looking broken. Fills whatever frame it's put in. */
+.ec-ph {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  background: var(--ec-color-fill);
+  fill: color-mix(in oklch, var(--ec-color-fg) 28%, var(--ec-color-bg));
+  object-fit: cover;
+}
+
+/* ------------------------------------------------------------ page
+   A section sits inside the theme's page: its side gutter, and no wider than
+   its content width. Zero specificity, so a section that sets its own
+   padding (a full-bleed hero) keeps it. Themes don't wrap custom sections in
+   their page width, so without this, text runs to the screen edge. */
+:where(.shopify-section) > :where(.ec) {
+  padding-inline: max(var(--ec-page-gutter), (100% - var(--ec-page-width)) / 2);
+}
+
+/* ------------------------------------------------------------ faces
+   Plain gradient circles that stand for a person: testimonials, reviews,
+   avatars. A strong colour held to 45%, then into a soft tint. The same
+   eight are the editor's sample faces (samples/ec-sample-face-N.svg).
+   <span class="ec-face" style="--ec-face: var(--ec-face-3)"></span> */
+:root {
+  --ec-face-1: linear-gradient(#3485ff 45%, #aba6ff);
+  --ec-face-2: linear-gradient(#ff4545 45%, #ff5e99);
+  --ec-face-3: linear-gradient(#ffc800 45%, #ffb5e8);
+  --ec-face-4: linear-gradient(#00b158 45%, #72ccff);
+  --ec-face-5: linear-gradient(#8a4dff 45%, #ff8fd6);
+  --ec-face-6: linear-gradient(#ff7a1a 45%, #ffd66e);
+  --ec-face-7: linear-gradient(#00a6a6 45%, #c3f29a);
+  --ec-face-8: linear-gradient(#2f3bd6 45%, #7fd4ff);
+}
+.ec-face {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ec-face, var(--ec-face-1));
+}

@@ -1,0 +1,161 @@
+{%- liquid
+  # closest.product is empty in a section that doesn't set one, such as EC Blocks on a product page
+  assign ec_closest_product = closest.product | default: product
+-%}
+{%- assign product = block.settings.product | default: ec_closest_product -%}
+{%- render 'ec-add-to-cart', product: product, options: block.settings, id: block.id -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Add to cart",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "header",
+      "content": "Labels"
+    },
+    {
+      "type": "text",
+      "id": "label_add",
+      "label": "Add",
+      "default": "Add to cart"
+    },
+    {
+      "type": "text",
+      "id": "label_subscribe",
+      "label": "Add with a subscription plan",
+      "info": "Shown while EC Plan picker or EC Subscription has a plan chosen, such as Subscribe. Leave empty to keep the add label."
+    },
+    {
+      "type": "text",
+      "id": "label_adding",
+      "label": "Adding (screen readers and reduced motion)",
+      "default": "Adding"
+    },
+    {
+      "type": "text",
+      "id": "label_added",
+      "label": "Added",
+      "default": "Added"
+    },
+    {
+      "type": "text",
+      "id": "label_error",
+      "label": "Error",
+      "default": "Try again"
+    },
+    {
+      "type": "text",
+      "id": "label_sold_out",
+      "label": "Sold out",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "label_unavailable",
+      "label": "Unavailable",
+      "default": "Unavailable"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "Show price in button",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Behaviour"
+    },
+    {
+      "type": "select",
+      "id": "after_add",
+      "label": "After adding",
+      "options": [
+        { "value": "drawer", "label": "Open cart drawer" },
+        { "value": "stay", "label": "Stay on page" },
+        { "value": "cart-page", "label": "Go to cart page" }
+      ],
+      "default": "drawer",
+      "info": "Open cart drawer needs the EC Cart drawer section. Without it, the button stays on the page."
+    },
+    {
+      "type": "range",
+      "id": "success_hold",
+      "label": "Success message duration",
+      "min": 800,
+      "max": 3000,
+      "step": 100,
+      "unit": "ms",
+      "default": 1400
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "select",
+      "id": "size",
+      "label": "Size",
+      "options": [
+        { "value": "sm", "label": "Small" },
+        { "value": "md", "label": "Medium" },
+        { "value": "lg", "label": "Large" }
+      ],
+      "default": "lg"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button style",
+      "options": [
+        { "value": "primary", "label": "Primary" },
+        { "value": "secondary", "label": "Secondary" },
+        { "value": "outline", "label": "Outline" }
+      ],
+      "default": "primary"
+    },
+    {
+      "type": "color",
+      "id": "color_accent",
+      "label": "Button colour",
+      "info": "Leave empty to use the theme's button colour."
+    },
+    {
+      "type": "color",
+      "id": "color_accent_text",
+      "label": "Button text colour",
+      "info": "Leave empty to use the theme's button text colour."
+    },
+    {
+      "type": "checkbox",
+      "id": "custom_radius",
+      "label": "Custom corner radius",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 8,
+      "visible_if": "{{ block.settings.custom_radius }}"
+    },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [
+    {
+      "name": "EC Add to cart"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,32 @@
+{%- render 'ec-promo-code', options: block.settings, id: block.id -%}
+{%- render 'ec-space', id: block.id, above: block.settings.space_above, below: block.settings.space_below -%}
+
+{% schema %}
+{
+  "name": "EC Promo code",
+  "settings": [
+    { "type": "paragraph", "content": "Shows a discount code in a field that copies it when pressed, with a button that applies it to the order. Create the code in Shopify first: this displays it, it doesn’t create it." },
+    { "type": "text", "id": "code", "label": "Discount code" },
+    { "type": "text", "id": "text", "label": "Text", "default": "10% off your first order" },
+    { "type": "text", "id": "terms", "label": "Small print", "info": "Such as “Ends 30 November. One use per customer.”" },
+    { "type": "checkbox", "id": "show_apply", "label": "Show the Apply button", "default": true },
+    { "type": "header", "content": "Wording" },
+    { "type": "text", "id": "label_apply", "label": "Apply button", "default": "Apply" },
+    { "type": "text", "id": "label_done", "label": "Button after applying", "default": "Applied" },
+    { "type": "text", "id": "label_applied", "label": "Small print after applying", "default": "Applied. It will come off at checkout." },
+    { "type": "text", "id": "label_copy_code", "label": "Copy button name", "default": "Copy code", "info": "Read by screen readers, followed by the code." },
+    { "type": "text", "id": "label_copied", "label": "Announced after copying", "default": "Copied" },
+    { "type": "header", "content": "Spacing", "info": "Added to the theme's own space between blocks." },
+    { "type": "range", "id": "space_above", "label": "Space above", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "space_below", "label": "Space below", "min": 0, "max": 64, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "presets": [
+    {
+      "name": "EC Promo code",
+      "settings": {
+        "terms": "One use per customer."
+      }
+    }
+  ]
+}
+{% endschema %}
