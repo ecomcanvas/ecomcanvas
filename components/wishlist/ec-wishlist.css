@@ -145,10 +145,9 @@ ec-wishlist-button[data-saved] .ec-wl__fill {
   white-space: nowrap;
 }
 
+/* The round heart has no hover: a white circle with a heart in it already
+   reads as something to tap, and the press lands on the heart itself. */
 @media (hover: hover) and (pointer: fine) {
-  .ec-wl[data-style='icon'] .ec-wl__button:hover {
-    background: color-mix(in oklch, var(--ec-color-fg) 4%, var(--ec-color-bg));
-  }
   .ec-wl[data-style='button'] .ec-wl__button:hover {
     border-color: var(--ec-color-line-strong);
   }
