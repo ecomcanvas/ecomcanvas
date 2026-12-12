@@ -6,6 +6,8 @@
 
   @param {object} [options] - Block or section settings (code, text, terms, labels)
   @param {string} [id] - Unique id for this instance, such as block.id
+  @param {string} [cover] - Markup laid over the code row (EC Scratch card's cover)
+  @param {boolean} [hold] - Don't dial the code in on first view; something else reveals it
 
   @example
   {% render 'ec-promo-code', options: block.settings, id: block.id %}
@@ -22,6 +24,7 @@
   <ec-promo-code
     class="ec ec-prc"
     data-code="{{ code | escape }}"
+    {%- if hold %} data-hold{% endif %}
     data-label-copied="{{ options.label_copied | default: 'Copied' | escape }}"
     data-label-applied="{{ options.label_applied | default: 'Applied. It will come off at checkout.' | escape }}"
   >
@@ -50,6 +53,7 @@
           </span>
         </a>
       {%- endif -%}
+      {{- cover -}}
     </div>
     </div>
   </ec-promo-code>

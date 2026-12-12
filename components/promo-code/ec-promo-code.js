@@ -19,7 +19,7 @@ class EcPromoCode extends HTMLElement {
     this.addEventListener('click', this.#onClick);
     // The first time the code is fully in view, it is dialled in.
     const value = this.querySelector('[data-ec-prc-value]');
-    if (!value || !('IntersectionObserver' in window) || motion.reduced(this)) return;
+    if (!value || this.hasAttribute('data-hold') || !('IntersectionObserver' in window) || motion.reduced(this)) return;
     value.textContent = this.code.replace(/\S/g, '•');
     this.#seen = new IntersectionObserver(
       (entries) => {
