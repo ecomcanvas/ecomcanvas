@@ -138,8 +138,17 @@ its space from that section.
   outweighs another; L 0.62 on light pages (3:1 or better on a card), L 0.74
   on dark pages, picked automatically from the page's lightness.
   - Use it for data and decoration: chart and rating bars (one hue per
-    series), progress fills and timeline dots (cobalt), stars (saffron),
-    illustration backdrops (a pale tint of one hue).
+    series), stars (saffron), illustration backdrops (a pale tint of one
+    hue), and colours that mean something (a routine's morning, noon and
+    evening).
+- **One colour beside the brand colour follows the brand.** Where a
+  component has a single colour of its own next to an accent button or
+  mark (a progress fill, a timeline's dots, the days a pack covers), it
+  uses `--ec-color-accent-hue` (the accent's hue at one middle lightness)
+  and `--ec-color-accent-tint` (its pale fill), never a palette hue: cobalt
+  beside a terracotta button looks like two brands. The palette is for
+  when several colours are needed side by side. Rewards bar, Delivery
+  estimate and Refill date do this.
   - Never for buttons, CTAs, links, radios, checkboxes or sliders: those
     stay neutral and take the theme's accent.
   - Never for status: success, warning and error keep their own colours,

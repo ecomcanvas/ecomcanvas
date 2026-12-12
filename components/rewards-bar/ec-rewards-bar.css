@@ -72,7 +72,7 @@ ec-rewards-bar {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--ec-palette-cobalt);
+  background: var(--ec-color-accent-hue);
   /* Slides in from the left rather than stretching: a stretched fill
      squashes its rounded end flat at small amounts. The track clips it. */
   transform: translateX(calc((var(--ec-rb-progress) - 1) * 100%));
@@ -117,7 +117,7 @@ ec-rewards-bar {
 }
 .ec-rb__marker[data-reached] {
   scale: 1;
-  background: var(--ec-palette-cobalt);
+  background: var(--ec-color-accent-hue);
   box-shadow: 0 0 0 2px var(--ec-color-bg);
 }
 
@@ -157,7 +157,8 @@ ec-rewards-bar {
 }
 /* Tick: once reached */
 .ec-rb__tick {
-  color: var(--ec-color-accent-fg);
+  /* Cut out of the reached bead in the page's colour */
+  color: var(--ec-color-bg);
   opacity: 0;
 }
 .ec-rb__tick path {
@@ -224,7 +225,7 @@ ec-rewards-bar {
   width: var(--_marker);
   height: var(--_marker);
   border-radius: var(--ec-radius-pill);
-  box-shadow: inset 0 0 0 1.5px var(--ec-palette-cobalt);
+  box-shadow: inset 0 0 0 1.5px var(--ec-color-accent-hue);
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -50%);
