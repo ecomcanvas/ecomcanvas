@@ -50,10 +50,12 @@
   --ec-color-disabled-bg: var(--ec-color-fill);
   --ec-color-disabled-fg: color-mix(in oklch, var(--ec-color-fg) 40%, var(--ec-color-bg));
   /* Status colours are mixed 30% toward the text colour, so they darken on
-     light themes and lighten on dark ones: small text stays above 4.5:1. */
-  --ec-color-success: var(--ec-success-override, color-mix(in oklch, oklch(0.56 0.13 155) 70%, var(--ec-color-fg)));
-  --ec-color-warning: var(--ec-warning-override, color-mix(in oklch, oklch(0.62 0.14 65) 70%, var(--ec-color-fg)));
-  --ec-color-error: var(--ec-error-override, color-mix(in oklch, oklch(0.55 0.19 27) 70%, var(--ec-color-fg)));
+     light themes and lighten on dark ones: small text stays above 4.5:1.
+     The mix is in OKLab, not OKLCH: a grey text colour counts as hue 0 in
+     OKLCH, which would drag green to olive and amber to orange. */
+  --ec-color-success: var(--ec-success-override, color-mix(in oklab, oklch(0.56 0.13 155) 70%, var(--ec-color-fg)));
+  --ec-color-warning: var(--ec-warning-override, color-mix(in oklab, oklch(0.62 0.14 65) 70%, var(--ec-color-fg)));
+  --ec-color-error: var(--ec-error-override, color-mix(in oklab, oklch(0.55 0.19 27) 70%, var(--ec-color-fg)));
 
   /* ---------------------------------------------------------- palette
      The ecomcanvas palette: colour for what's inside a component (chart
