@@ -303,6 +303,35 @@
   }
 }
 
+/* Lines and fills on light pages. The mixes above suit a dark page, but
+   on white they land mid-grey and every divider and outline looks heavy.
+   On a light page each is lifted back towards the background (oklab L):
+   lines about 9% of the way to the text colour, control edges about 15%,
+   fills about 4% and 7%. Still visible, no longer drawn on. Each colour
+   tests its own lightness, so a dark page keeps the mixes as they are.
+   Older browsers keep the mixes. */
+@supports (color: oklab(from red calc(l + 0.1) a b)) {
+  .ec,
+  .ec-surface {
+    --ec-color-line: oklab(
+      from color-mix(in oklch, var(--ec-color-fg) 14%, var(--ec-color-bg))
+        calc(l + 0.042 * clamp(0, (l - 0.6) * 1000, 1)) a b
+    );
+    --ec-color-line-strong: oklab(
+      from color-mix(in oklch, var(--ec-color-fg) 20%, var(--ec-color-bg))
+        calc(l + 0.04 * clamp(0, (l - 0.6) * 1000, 1)) a b
+    );
+    --ec-color-fill: oklab(
+      from color-mix(in oklch, var(--ec-color-fg) 6%, var(--ec-color-bg))
+        calc(l + 0.016 * clamp(0, (l - 0.6) * 1000, 1)) a b
+    );
+    --ec-color-fill-hover: oklab(
+      from color-mix(in oklch, var(--ec-color-fg) 10%, var(--ec-color-bg))
+        calc(l + 0.022 * clamp(0, (l - 0.6) * 1000, 1)) a b
+    );
+  }
+}
+
 /* Surfaces. Every box in the library is one flat surface, a step away from
    the page in lightness, no border, no shadow. Information blocks take it
    as data-surface="card" on their root (with padding and radius); panels
@@ -582,6 +611,13 @@
   --_fg: var(--ec-color-disabled-fg);
   --_border: var(--ec-color-disabled-bg);
   cursor: not-allowed;
+}
+
+/* Fields take the component's text colour, not the browser's black, so
+   their text and the lines mixed from it follow the theme. :where keeps
+   this below any component's own colour. */
+.ec :where(input, select, textarea) {
+  color: inherit;
 }
 
 /* Text input: same height, radius and border as the controls beside it.

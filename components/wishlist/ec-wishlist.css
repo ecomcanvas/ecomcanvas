@@ -118,7 +118,6 @@ ec-wishlist-button[data-saved] .ec-wl__fill {
   height: var(--ec-control-height);
   border-radius: var(--ec-radius-pill);
   background: var(--ec-color-bg);
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 8%, transparent);
 }
 
 /* Button: same height as add to cart, for the product page */

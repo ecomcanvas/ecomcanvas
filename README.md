@@ -75,7 +75,7 @@ Works with Online Store 2.0 themes. Tested in Dawn and Horizon.
 
 ## Pro
 
-[Pro](https://ecomcanvas.com/pricing) adds the rest of the library: 79 more components,
+[Pro](https://ecomcanvas.com/pricing) adds the rest of the library: 78 more components,
 blocks and sections, $99 paid once. Some free components can use Pro ones,
 like the cart drawer showing Gift picker or Discount code. Without Pro, small
 placeholders stand in for them (`components/pro-placeholders/`) and the free
