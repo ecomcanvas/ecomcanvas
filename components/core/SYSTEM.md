@@ -104,6 +104,13 @@ its space from that section.
   1px hairline (`--ec-color-line`, or a `0 0 0 1px` ring mixed from the text
   colour on floating panels), and dialogs with `--ec-scrim`. `box-shadow` is
   only for hairline rings and selection rings, never offset or blur.
+- **A box's corner stays under about a quarter of its height.** Cards
+  (blocks of content) take `--ec-radius-card` (24px at the library's 8).
+  Strips, boxes of one or two lines such as a delivery date, a stock line
+  or an upgrade offer, take `--ec-radius-strip` (12px): add
+  `data-shape="strip"` beside `data-surface="card"`, or use the token on a
+  panel. On a 56px strip the card radius is nearly half the height and
+  reads as a pill. Both follow the Corners setting and go square together.
 - Nested shapes are concentric: inner radius = outer radius − the inset
   between them, never the same number twice.
 - Borders are 1px `--ec-color-line`; `--ec-color-line-strong` on hover.

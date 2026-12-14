@@ -119,6 +119,12 @@
   /* Cards and banners: concentric with the controls inside (theme radius + the
      16px inset), and square when the theme's radius is 0. */
   --ec-radius-card: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 16);
+  /* Strips: boxes of one or two lines (a delivery date, a stock line, an
+     upgrade offer). A box's corner stays under about a quarter of its
+     height; the card radius on a 56px strip is nearly half, and it reads as
+     a pill. 12px at the library's 8, square when the theme is square, and
+     it follows the Corners setting with everything else. */
+  --ec-radius-strip: calc(var(--ec-radius) + min(var(--ec-radius), 1px) * 4);
   /* Behind dialogs and sheets. Always darkens, on light and dark themes. */
   --ec-scrim: rgb(0 0 0 / 0.32);
   --ec-border-width: 1px;
@@ -403,6 +409,10 @@
 .ec[data-surface='card'] {
   padding: var(--ec-space-4);
   border-radius: var(--ec-radius-card);
+}
+/* A card of one or two lines: data-shape="strip" alongside data-surface. */
+.ec[data-surface='card'][data-shape='strip'] {
+  border-radius: var(--ec-radius-strip);
 }
 
 /* Press: quick in, spring out. Shared by every pressable control. */
