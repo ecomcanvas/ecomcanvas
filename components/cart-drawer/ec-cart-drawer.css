@@ -52,7 +52,7 @@ ec-cart-drawer {
   width: min(420px, 100%);
   background: var(--ec-color-bg);
   color: var(--ec-color-fg);
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 6%, transparent);
+  box-shadow: 0 0 0 1px var(--ec-color-ring);
   will-change: transform;
 }
 
@@ -595,7 +595,7 @@ ec-cart-drawer {
   width: 100%;
   min-height: 72px;
   padding: var(--ec-space-2) var(--ec-space-3);
-  border: var(--ec-border-width) solid var(--ec-color-line);
+  border: var(--ec-border-width) solid var(--ec-color-line-strong);
   border-radius: var(--ec-radius-textarea);
   background: var(--ec-color-bg);
   color: inherit;
@@ -604,6 +604,11 @@ ec-cart-drawer {
   line-height: var(--ec-leading-ui);
   resize: vertical;
   transition: border-color var(--ec-dur-hover) var(--ec-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ec-cd__note-input:hover {
+    border-color: var(--ec-color-fg);
+  }
 }
 .ec-cd__note-input:focus-visible {
   outline: var(--ec-focus-ring);

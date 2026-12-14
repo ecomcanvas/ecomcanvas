@@ -138,7 +138,7 @@ ec-endorsement[data-tone='plain'] .ec-endorse__faces li {
   border-radius: 50%;
   object-fit: cover;
   /* Hairline so a pale photo still has an edge */
-  outline: 1px solid color-mix(in oklch, var(--ec-color-fg) 10%, transparent);
+  outline: 1px solid var(--ec-color-ring);
   outline-offset: -1px;
 }
 

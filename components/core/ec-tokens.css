@@ -41,6 +41,10 @@
   --ec-color-muted: color-mix(in oklch, var(--ec-color-fg) 62%, var(--ec-color-bg));
   --ec-color-line: color-mix(in oklch, var(--ec-color-fg) 14%, var(--ec-color-bg));
   --ec-color-line-strong: color-mix(in oklch, var(--ec-color-fg) 20%, var(--ec-color-bg));
+  /* A see-through hairline: for edges over images and colour (swatches,
+     thumbnails, avatars) and for floating panels. Solid grey is tuned to one
+     background and looks dirty on a photo; this blends with what's under it. */
+  --ec-color-ring: color-mix(in oklch, var(--ec-color-fg) 12%, transparent);
   /* Quiet surfaces: secondary buttons, hover fills, tracks */
   --ec-color-fill: color-mix(in oklch, var(--ec-color-fg) 6%, var(--ec-color-bg));
   --ec-color-fill-hover: color-mix(in oklch, var(--ec-color-fg) 10%, var(--ec-color-bg));

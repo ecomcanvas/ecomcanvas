@@ -124,7 +124,7 @@ ec-wishlist-button[data-saved] .ec-wl__fill {
 .ec-wl[data-style='button'] .ec-wl__button {
   min-height: var(--ec-control-height);
   padding: 0 var(--ec-control-padding);
-  border: var(--ec-border-width) solid var(--ec-color-line);
+  border: var(--ec-border-width) solid var(--ec-color-line-strong);
   border-radius: var(--ec-radius-control);
   font-size: var(--ec-control-font);
   font-weight: var(--ec-weight-medium);
@@ -149,7 +149,7 @@ ec-wishlist-button[data-saved] .ec-wl__fill {
    reads as something to tap, and the press lands on the heart itself. */
 @media (hover: hover) and (pointer: fine) {
   .ec-wl[data-style='button'] .ec-wl__button:hover {
-    border-color: var(--ec-color-line-strong);
+    border-color: var(--ec-color-fg);
   }
 }
 

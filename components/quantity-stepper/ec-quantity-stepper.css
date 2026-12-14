@@ -15,7 +15,7 @@ ec-quantity-stepper {
   grid-template-columns: var(--ec-control-height) auto var(--ec-control-height);
   align-items: stretch;
   height: var(--ec-control-height);
-  border: var(--ec-border-width) solid var(--ec-color-line);
+  border: var(--ec-border-width) solid var(--ec-color-line-strong);
   border-radius: var(--ec-radius-control);
   font-size: var(--ec-control-font);
   font-weight: var(--ec-weight-medium);
@@ -30,7 +30,7 @@ ec-quantity-stepper {
 }
 @media (hover: hover) and (pointer: fine) {
   .ec-qty:not([disabled]) .ec-qty__control:hover {
-    border-color: var(--ec-color-line-strong);
+    border-color: var(--ec-color-fg);
   }
 }
 /* The whole capsule shows focus when the number is being edited. */

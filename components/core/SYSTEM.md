@@ -101,8 +101,8 @@ its space from that section.
   multi-line option tiles (quantity tiers, plan options, quiz answers) and
   rows inside a list panel, which stay concentric with the panel.
 - **No drop shadows.** The look is flat and clean: surfaces separate with a
-  1px hairline (`--ec-color-line`, or a `0 0 0 1px` ring mixed from the text
-  colour on floating panels), and dialogs with `--ec-scrim`. `box-shadow` is
+  1px hairline (`--ec-color-line`, or a `0 0 0 1px` `--ec-color-ring` on
+  floating panels), and dialogs with `--ec-scrim`. `box-shadow` is
   only for hairline rings and selection rings, never offset or blur.
 - **A box's corner stays under about a quarter of its height.** Cards
   (blocks of content) take `--ec-radius-card` (24px at the library's 8).
@@ -113,7 +113,16 @@ its space from that section.
   reads as a pill. Both follow the Corners setting and go square together.
 - Nested shapes are concentric: inner radius = outer radius − the inset
   between them, never the same number twice.
-- Borders are 1px `--ec-color-line`; `--ec-color-line-strong` on hover.
+- **A border's colour says what it's for.** All 1px, three jobs:
+  - Divider (list rows, table cells, a drawer's header and footer):
+    `--ec-color-line`. It organises; it stays quiet.
+  - Control (fields, selects, pills, option tiles, steppers, outline
+    buttons, card-look checkboxes): `--ec-color-line-strong` at rest, the
+    text colour on hover and when chosen. The edge says "you can act on
+    this", so it's a step heavier than a divider.
+  - Over images or colour (swatches, thumbnails, avatars) and floating
+    panels (menus, the drawer's edge): `--ec-color-ring`, see-through, so it
+    blends with whatever is under it.
 - **One surface for every box.** Anything that reads as a box (a card, a
   banner, a toast, a panel, a list box) is the same flat surface from
   ec-tokens.css: one step from the page in oklch lightness (0.025 darker on

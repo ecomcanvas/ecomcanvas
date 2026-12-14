@@ -381,7 +381,7 @@ ec-product-gallery[lightbox] .ec-pg__slide {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ec-color-ring);
   transition: box-shadow var(--ec-dur-hover) var(--ec-ease-out);
 }
 @media (hover: hover) and (pointer: fine) {

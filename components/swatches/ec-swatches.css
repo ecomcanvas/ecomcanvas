@@ -29,7 +29,7 @@ ec-swatches {
   border-radius: var(--ec-radius-pill);
   background: var(--_swatch, var(--ec-color-fill));
   /* A hairline so pale colours don't vanish into the page */
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 14%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ec-color-ring);
   cursor: pointer;
   outline-offset: 3px;
   transition: box-shadow var(--ec-dur-hover) var(--ec-ease-out);
@@ -58,14 +58,14 @@ ec-swatches {
 }
 .ec-sw__swatch[aria-pressed='true'] {
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 14%, transparent),
+    inset 0 0 0 1px var(--ec-color-ring),
     0 0 0 2px var(--ec-color-bg),
     0 0 0 3px var(--ec-color-fg);
 }
 @media (hover: hover) and (pointer: fine) {
   .ec-sw__swatch:not([aria-pressed='true']):hover {
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--ec-color-fg) 14%, transparent),
+      inset 0 0 0 1px var(--ec-color-ring),
       0 0 0 2px var(--ec-color-bg),
       0 0 0 3px var(--ec-color-line-strong);
   }
