@@ -56,13 +56,19 @@
   /* Anything that can't be acted on right now (sold out, at a limit) */
   --ec-color-disabled-bg: var(--ec-color-fill);
   --ec-color-disabled-fg: color-mix(in oklch, var(--ec-color-fg) 40%, var(--ec-color-bg));
-  /* Status colours are mixed 30% toward the text colour, so they darken on
-     light themes and lighten on dark ones: small text stays above 4.5:1.
-     The mix is in OKLab, not OKLCH: a grey text colour counts as hue 0 in
-     OKLCH, which would drag green to olive and amber to orange. */
+  /* Status colours: green, amber and red, each as vivid as it can be while
+     still reading as small text (4.8:1 on white). On a dark page they switch
+     to lighter values (7:1), set with the palette below. These mixes toward
+     the text colour are only for browsers without relative colour. */
   --ec-color-success: var(--ec-success-override, color-mix(in oklab, oklch(0.56 0.13 155) 70%, var(--ec-color-fg)));
   --ec-color-warning: var(--ec-warning-override, color-mix(in oklab, oklch(0.62 0.14 65) 70%, var(--ec-color-fg)));
   --ec-color-error: var(--ec-error-override, color-mix(in oklab, oklch(0.55 0.19 27) 70%, var(--ec-color-fg)));
+  /* Stars: the gold shoppers know at a glance, on any page and any brand.
+     Not the palette's saffron: yellow is only vivid when it's light, and at
+     the palette's shared lightness it turns mustard. Light on white (the
+     score beside the stars carries the number), within sRGB. A store can
+     set --ec-star-override, to its brand colour say. */
+  --ec-color-star: var(--ec-star-override, oklch(0.8 0.155 80));
 
   /* ---------------------------------------------------------- palette
      The ecomcanvas palette: colour for what's inside a component (chart
@@ -329,6 +335,23 @@
     --ec-palette-jade: var(
       --ec-palette-jade-override,
       oklch(from var(--_ec-page) calc(0.62 + 0.12 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.119 + 0.023 * clamp(0, (0.6 - l) * 1000, 1)) 158)
+    );
+    /* Status, the same way: light page        dark page
+       success  oklch(0.535 0.126 152)  oklch(0.7 0.166 152)
+       warning  oklch(0.56 0.124 55)    oklch(0.73 0.162 55)
+       error    oklch(0.575 0.211 27)   oklch(0.735 0.146 27)
+       90% of each hue's sRGB chroma ceiling at that lightness. */
+    --ec-color-success: var(
+      --ec-success-override,
+      oklch(from var(--_ec-page) calc(0.535 + 0.165 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.126 + 0.04 * clamp(0, (0.6 - l) * 1000, 1)) 152)
+    );
+    --ec-color-warning: var(
+      --ec-warning-override,
+      oklch(from var(--_ec-page) calc(0.56 + 0.17 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.124 + 0.038 * clamp(0, (0.6 - l) * 1000, 1)) 55)
+    );
+    --ec-color-error: var(
+      --ec-error-override,
+      oklch(from var(--_ec-page) calc(0.575 + 0.16 * clamp(0, (0.6 - l) * 1000, 1)) calc(0.211 - 0.065 * clamp(0, (0.6 - l) * 1000, 1)) 27)
     );
   }
 }

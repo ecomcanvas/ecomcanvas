@@ -138,6 +138,10 @@ its space from that section.
 
 ## Colour
 
+- **Stars are star gold**, `--ec-color-star` (`oklch(0.8 0.155 80)`), not a
+  palette hue: shoppers read gold stars at a glance, and yellow at the
+  palette's lightness is mustard. Draw stars with EC Rating; a store changes
+  them with `--ec-star-override`.
 - **The palette colours what's inside a component, never its controls.**
   Six hues: cobalt, iris, peony, ember, saffron, jade (`--ec-palette-<name>`,
   or `--ec-palette-1` to `-6` in that order for a series). They share one
@@ -145,7 +149,7 @@ its space from that section.
   outweighs another; L 0.62 on light pages (3:1 or better on a card), L 0.74
   on dark pages, picked automatically from the page's lightness.
   - Use it for data and decoration: chart and rating bars (one hue per
-    series), stars (saffron), illustration backdrops (a pale tint of one
+    series), illustration backdrops (a pale tint of one
     hue), and colours that mean something (a routine's morning, noon and
     evening).
 - **One colour beside the brand colour follows the brand.** Where a
@@ -322,8 +326,8 @@ where libraries look unfinished. Rules:
    (stepper, picker, fields) it starts at the control's left edge. A wrapped
    centred note stays one block with its lines left-aligned inside.
 4. **One size, two tones.** 13px, regular weight. Muted for information,
-   warning tone for low stock, error tone for errors. Status colours mix toward
-   the theme's text colour so they pass 4.5:1 on light and dark themes.
+   warning tone for low stock, error tone for errors. Status colours are as vivid
+   as text allows: 4.8:1 on a light page, lighter values at 7:1 on a dark one.
 5. **Never colour alone.** Warnings carry a dot, errors an alert icon; both
    are built into `.ec-note` and `.ec-status`.
 6. **Short and specific.** "Only 3 left", "Max 4 per order", "You can only

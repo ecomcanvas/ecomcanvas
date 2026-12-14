@@ -153,7 +153,7 @@ ec-testimonials[data-fits] .ec-tm__nav {
   position: absolute;
   inset: 0;
   width: var(--_pct, 100%);
-  background: var(--ec-palette-saffron);
+  background: var(--ec-color-star);
 }
 
 .ec-tm__quote {
