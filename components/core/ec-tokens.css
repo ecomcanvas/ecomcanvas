@@ -646,6 +646,7 @@
   color: var(--_fg);
   transition: color var(--ec-dur-hover) var(--ec-ease-out);
 }
+
 .ec-button[data-variant='secondary'] {
   --_bg: var(--ec-color-fill);
   --_fg: var(--ec-color-fg);
@@ -672,6 +673,120 @@
   --_fg: var(--ec-color-disabled-fg);
   --_border: var(--ec-color-disabled-bg);
   cursor: not-allowed;
+}
+
+/* Busy (ec.busy): the label lifts away, a spinner takes its place, then a
+   tick draws in (with "Added" beside it on wide buttons). Each part arrives
+   on ease-out a beat after the last one leaves on ease-in, as in EC Add to
+   cart. The label keeps its space, so the button never changes width.
+   Works on any grid button whose text is in a .ec-button__label. */
+.ec-button__spinner,
+.ec-button__done {
+  grid-area: 1 / 1;
+  color: var(--_fg, currentColor);
+  opacity: 0;
+  translate: 0 0.35em;
+  filter: blur(2px);
+  pointer-events: none;
+}
+.ec-button__spinner,
+.ec-button__check {
+  width: var(--ec-control-icon);
+  height: var(--ec-control-icon);
+  flex: none;
+}
+.ec-button__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-control-gap, 0.5em);
+  white-space: nowrap;
+}
+.ec-button__done > span:empty {
+  display: none;
+}
+:is([data-ec-busy='loading'], [data-ec-busy='done']) > .ec-button__label {
+  opacity: 0;
+  translate: 0 -0.35em;
+  filter: blur(2px);
+}
+[data-ec-busy='loading'] > .ec-button__spinner,
+[data-ec-busy='done'] > .ec-button__done {
+  opacity: 1;
+  translate: none;
+  filter: none;
+}
+[data-ec-busy='done'] > .ec-button__spinner {
+  translate: 0 -0.35em;
+}
+/* Arriving */
+:is(.ec-button__label, .ec-button__spinner, .ec-button__done) {
+  transition:
+    color var(--ec-dur-hover) var(--ec-ease-out),
+    opacity var(--ec-dur-enter) var(--ec-ease-out) 70ms,
+    translate var(--ec-dur-enter) var(--ec-ease-out) 70ms,
+    filter var(--ec-dur-enter) var(--ec-ease-out) 70ms;
+}
+/* Leaving */
+:is([data-ec-busy='loading'], [data-ec-busy='done']) > .ec-button__label,
+:not([data-ec-busy='loading']) > .ec-button__spinner,
+:not([data-ec-busy='done']) > .ec-button__done {
+  transition:
+    color var(--ec-dur-hover) var(--ec-ease-out),
+    opacity var(--ec-dur-press) var(--ec-ease-in),
+    translate var(--ec-dur-press) var(--ec-ease-in),
+    filter var(--ec-dur-press) var(--ec-ease-in);
+}
+[data-ec-busy] {
+  cursor: progress;
+}
+.ec-button__spinner {
+  animation: ec-button-spin var(--ec-dur-spin) linear infinite;
+}
+.ec-button__spinner circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+.ec-button__spinner .ec-button__spinner-track {
+  opacity: 0.22;
+}
+@keyframes ec-button-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.ec-button__check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-ec-busy='done'] .ec-button__check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--ec-dur-enter) var(--ec-ease-out) 90ms;
+}
+/* Reduced motion: no spinning. The label dims while it works instead. */
+@media (prefers-reduced-motion: reduce) {
+  [data-ec-busy='loading'] > .ec-button__label {
+    opacity: 0.5;
+    translate: none;
+    filter: none;
+  }
+  [data-ec-busy='loading'] > .ec-button__spinner {
+    opacity: 0;
+  }
+}
+[data-ec-reduced-motion] [data-ec-busy='loading'] > .ec-button__label {
+  opacity: 0.5;
+  translate: none;
+  filter: none;
+}
+[data-ec-reduced-motion] [data-ec-busy='loading'] > .ec-button__spinner {
+  opacity: 0;
 }
 
 /* Fields take the component's text colour, not the browser's black, so

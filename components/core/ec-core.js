@@ -186,6 +186,64 @@ export function nudge(el) {
   return animation.finished.catch(() => {});
 }
 
+/* -------------------------------------------------------------- busy button */
+
+const SPINNER =
+  '<svg class="ec-button__spinner" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="ec-button__spinner-track" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" stroke-dasharray="16 100"/></svg>';
+const CHECK = '<svg class="ec-button__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>';
+const settling = new WeakMap();
+
+/**
+ * The small Add buttons' feedback, the same as EC Add to cart's: after
+ * 150ms the label gives way to a spinner, which turns into a tick when the
+ * add works. The label stays in place underneath, so the width never moves.
+ * `added` puts a word beside the tick ("Added"), for wide buttons.
+ * Returns done(ok). On success the tick holds for `hold` ms (Infinity keeps
+ * it), then the label returns; on failure the label returns at once. With
+ * `leaving`, the row is about to go: busy.settled() resolves after the hold
+ * and the tick stays on while it leaves.
+ */
+export function busy(button, { hold = 1400, leaving = false, added = '' } = {}) {
+  if (!button.querySelector(':scope > .ec-button__spinner')) {
+    button.insertAdjacentHTML('beforeend', `${SPINNER}<span class="ec-button__done" aria-hidden="true">${CHECK}<span></span></span>`);
+  }
+  button.querySelector(':scope > .ec-button__done > span').textContent = added;
+  button.setAttribute('aria-busy', 'true');
+  button.dataset.ecBusy = '';
+  delete button.dataset.ecSettled;
+  let shownAt = 0;
+  let finish;
+  settling.set(button, new Promise((resolve) => (finish = resolve)));
+  const timer = setTimeout(() => {
+    shownAt = performance.now();
+    button.dataset.ecBusy = 'loading';
+  }, 150);
+
+  return async function done(ok) {
+    clearTimeout(timer);
+    // The spinner, once shown, stays long enough to read as one.
+    const left = shownAt ? 450 - (performance.now() - shownAt) : 0;
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+    button.removeAttribute('aria-busy');
+    if (ok) {
+      button.dataset.ecBusy = 'done';
+      if (hold === Infinity) return finish();
+      await new Promise((r) => setTimeout(r, hold));
+      if (leaving) {
+        button.dataset.ecSettled = '';
+        finish();
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+    delete button.dataset.ecBusy;
+    delete button.dataset.ecSettled;
+    finish();
+  };
+}
+
+/** Resolves once a busy button has finished showing its tick. */
+busy.settled = (button) => (button && settling.get(button)) || Promise.resolve();
+
 /** Opens or closes a .ec-note with the given text. */
 export function note(el, text, { tone } = {}) {
   if (!el) return;
@@ -682,6 +740,7 @@ ec.cart ||= createCart(ec.transport || shopifyTransport());
 ec.motion = motion;
 ec.swap = swap;
 ec.nudge = nudge;
+ec.busy = busy;
 ec.announce = announce;
 ec.roll = roll;
 
