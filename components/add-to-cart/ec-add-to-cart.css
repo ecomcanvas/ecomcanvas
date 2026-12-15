@@ -32,6 +32,8 @@ ec-add-to-cart {
   margin: 0;
   border: var(--ec-border-width) solid var(--_border);
   border-radius: var(--ec-radius-control);
+  /* A theme rule such as "form button { text-decoration: underline }" stops here */
+  text-decoration: none;
   background: var(--_bg);
   font: inherit;
   font-size: var(--ec-control-font);

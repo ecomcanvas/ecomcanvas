@@ -31,7 +31,7 @@ Buy buttons block.
 |---|---|---|
 | Product | closest product | Set automatically on product pages |
 | Labels: Add / Adding / Added / Try again / Sold out / Unavailable | as named | "Adding" is read by screen readers, and shown in place of the spinner under reduced motion |
-| Show price in button | on | Price rolls when the variant changes |
+| Show price in button | on | Price rolls when the variant changes. With EC Quantity breaks cards in the section it shows the chosen tier's total, and with EC Subscription the plan's price |
 | After adding | Open cart drawer | Or stay on page, or go to the cart page. Without the EC Cart drawer on the page, behaves as "stay" |
 | Success message duration | 1400 ms | How long "Added" holds before returning to idle |
 | Size | Large | Small 36px, Medium 44px, Large 52px. Same scale as every ecomcanvas control |

@@ -17,6 +17,10 @@ class EcAddToCart extends HTMLElement {
   #scope = null;
   #frame = 0;
   #pointer = null;
+  // The price on the button: a subscription plan's, else the chosen
+  // quantity break's total, else the variant's own.
+  #unit = '';
+  #plan = '';
   // Where the last press landed, in the button's own pixels; null for a key press.
 
   connectedCallback() {
@@ -33,6 +37,10 @@ class EcAddToCart extends HTMLElement {
     this.#scope = this.scope;
     this.#scope.addEventListener('ec:variant:change', this.#onVariantChange);
     this.#scope.addEventListener('ec:selling-plan:change', this.#onSellingPlan);
+    this.#scope.addEventListener('ec:quantity-break:change', this.#onBreak);
+    this.#unit = this.price?.textContent.trim() || '';
+    // EC Quantity breaks may start on a tier above one.
+    customElements.whenDefined('ec-quantity-breaks').then(() => this.#showPrice());
     this.#syncAria(this.state);
     this.#ready = true;
   }
@@ -41,6 +49,7 @@ class EcAddToCart extends HTMLElement {
     this.form?.removeEventListener('submit', this.#onSubmit);
     this.#scope?.removeEventListener('ec:variant:change', this.#onVariantChange);
     this.#scope?.removeEventListener('ec:selling-plan:change', this.#onSellingPlan);
+    this.#scope?.removeEventListener('ec:quantity-break:change', this.#onBreak);
     clearTimeout(this.#holdTimer);
     cancelAnimationFrame(this.#frame);
     this.button?.removeEventListener('pointermove', this.#onMove);
@@ -147,10 +156,9 @@ class EcAddToCart extends HTMLElement {
     this.dataset.available = String(!!variant.available);
     this.toggleAttribute('data-exists', true);
 
-    if (this.price) {
-      const text = variant.price_formatted || formatMoney(variant.price);
-      roll(this.price, text);
-    }
+    this.#unit = variant.price_formatted || formatMoney(variant.price);
+    // After every listener: EC Quantity breaks redraws its totals for the variant too.
+    queueMicrotask(() => this.#showPrice());
     // A success state finishes its hold before switching; anything else switches now.
     if (this.state !== 'success' && this.state !== 'loading') this.state = this.#restingState();
   };
@@ -185,13 +193,30 @@ class EcAddToCart extends HTMLElement {
         motion.animate(label, [{ opacity: 0, transform: 'translateY(0.35em)', filter: 'blur(2px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }], { duration: 'dur-enter', easing: 'out' });
       }
     }
-    if (!this.price) return;
-    const text = plan?.price_formatted || variant?.price_formatted;
-    if (text) roll(this.price, text, { direction: plan ? -1 : 1 });
+    this.#plan = plan?.price_formatted || '';
+    if (variant?.price_formatted) this.#unit = variant.price_formatted;
+    this.#showPrice({ direction: plan ? -1 : 1 });
   };
+
+  /** EC Quantity breaks: the chosen tier's total, "Add to cart · £75.60". */
+  #onBreak = () => this.#showPrice();
+
+  #showPrice(how) {
+    if (!this.price) return;
+    const breaks = this.#scope?.querySelector?.('ec-quantity-breaks');
+    const text = this.#plan || breaks?.total || this.#unit;
+    if (text) roll(this.price, text, how);
+  }
 
   #readItem() {
     const data = new FormData(this.form);
+    // EC Sticky add to cart holds a second button for the same product. Add-ons
+    // (quantity breaks, product options) join the main button's form, so read
+    // what they hold from there too. The variant stays this form's own.
+    if (this.closest('ec-sticky-atc')) {
+      const main = [...this.scope.querySelectorAll('ec-add-to-cart form')].find((form) => !form.closest('ec-sticky-atc'));
+      if (main) for (const [key, value] of new FormData(main)) if (key !== 'id' && !data.has(key)) data.append(key, value);
+    }
     const item = { id: Number(data.get('id') || this.variantId), quantity: 1 };
     let quantity = data.get('quantity');
     if (quantity == null) {

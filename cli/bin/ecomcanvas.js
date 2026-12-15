@@ -204,15 +204,15 @@ async function install(asked, theme, { dryRun, force, grant, updating }) {
     writeFileSync(target, fresh);
   }
 
-  const would = (word) => (dryRun ? `would ${word}` : word);
+  const would = (done, todo) => (dryRun ? `would ${todo}` : done);
   const brought = json.components.filter((n) => !asked.includes(n) && n !== 'core');
   if (!updating) console.log(`${asked.join(', ')}${brought.length ? `  (with ${brought.join(', ')})` : ''}`);
   // Paid parts a free component can use, held by small stand-ins until bought.
   if (json.placeholders?.length) console.log(`${json.placeholders.join(', ')} ${json.placeholders.length === 1 ? 'comes' : 'come'} with Pro, so ${json.placeholders.length === 1 ? 'it has' : 'they have'} placeholders. With a licence, "ecomcanvas update" swaps in the real ones.`);
   const parts = [
-    added.length && `${would('added')} ${plural(added.length, 'file')}`,
-    updated.length && `${would('updated')} ${updated.length}`,
-    replaced.length && `${would('replaced')} ${replaced.length}`,
+    added.length && `${would('added', 'add')} ${plural(added.length, 'file')}`,
+    updated.length && `${would('updated', 'update')} ${updated.length}`,
+    replaced.length && `${would('replaced', 'replace')} ${replaced.length}`,
     same && `${same} already up to date`,
   ].filter(Boolean);
   console.log(`${(parts.join(', ') || 'Nothing to do').replace(/^./, (c) => c.toUpperCase())}.`);

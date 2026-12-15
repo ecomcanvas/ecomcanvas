@@ -12,13 +12,19 @@ class EcAccordion extends HTMLElement {
     this.addEventListener('keydown', this.#onKey);
   }
 
+  /** Its own rows: not those of an accordion inside one of its panels
+   *  (EC Ingredients' rows, say). */
   get items() {
-    return [...this.querySelectorAll('.ec-acc__item')];
+    return [...this.querySelectorAll('.ec-acc__item')].filter((item) => this.#owns(item));
+  }
+
+  #owns(node) {
+    return node.closest('ec-accordion') === this;
   }
 
   /** Opens or closes a row; returns when its motion has finished. */
   async toggle(item, open = !item.open || item.hasAttribute('data-closing')) {
-    const body = item.querySelector('.ec-acc__body');
+    const body = item.querySelector(':scope > .ec-acc__body');
     if (!body) return;
     if (open && this.hasAttribute('single')) {
       for (const other of this.items) if (other !== item && other.open) this.toggle(other, false);
@@ -59,14 +65,14 @@ class EcAccordion extends HTMLElement {
 
   #onClick = (event) => {
     const summary = event.target.closest('.ec-acc__summary');
-    if (!summary || !this.contains(summary)) return;
+    if (!summary || !this.#owns(summary)) return;
     event.preventDefault();
     this.toggle(summary.closest('.ec-acc__item'));
   };
 
   #onKey = (event) => {
     const summary = event.target.closest('.ec-acc__summary');
-    if (!summary) return;
+    if (!summary || !this.#owns(summary)) return;
     const all = this.items.map((i) => i.querySelector('.ec-acc__summary'));
     const i = all.indexOf(summary);
     const target = { ArrowDown: all[i + 1], ArrowUp: all[i - 1], Home: all[0], End: all[all.length - 1] }[event.key];

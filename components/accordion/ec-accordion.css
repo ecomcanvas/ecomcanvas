@@ -63,7 +63,7 @@ ec-accordion {
   rotate: 90deg;
   transition: scale var(--ec-dur-enter) var(--ec-ease-out);
 }
-.ec-acc__item[open]:not([data-closing]) .ec-acc__icon::after {
+.ec-acc__item[open]:not([data-closing]) > .ec-acc__summary .ec-acc__icon::after {
   scale: 0 1;
 }
 @media (hover: hover) and (pointer: fine) {

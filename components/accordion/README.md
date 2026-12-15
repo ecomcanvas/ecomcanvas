@@ -26,6 +26,9 @@ Row content accepts dynamic sources, so a row can show a product metafield.
   you click to close, not when the row has finished.
 - Optional: one row open at a time.
 - Keyboard: Enter or Space toggles; ↑ ↓ Home End move between headings.
+- Accordions can sit inside each other's rows (EC Ingredients inside a
+  product details row, say): each one opens, closes and moves focus
+  through its own rows only.
 
 ## Settings
 
